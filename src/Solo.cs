@@ -150,11 +150,7 @@ public static class Solo
         else if (missing.Count > 0) sb.AppendLine("  The Data folder doesn't match the save. Is Vortex on the profile you tested with? Findings about missing plugins below may come from that, not from the save.");
 
         // Findings new in the after save, or grown since the before save.
-        var old = a.Results.SelectMany(r => r.Findings).GroupBy(f => (f.Rule, f.Key)).ToDictionary(g => g.Key, g => g.Sum(f => f.Count));
-        var fresh = new List<(Finding F, int? Was)>();
-        foreach (var f in b.Results.SelectMany(r => r.Findings))
-            if (!old.TryGetValue((f.Rule, f.Key), out int was)) fresh.Add((f, null));
-            else if (f.Count > was) fresh.Add((f, was));
+        var fresh = NewFindings(a.Results.SelectMany(r => r.Findings), b.Results.SelectMany(r => r.Findings));
         sb.AppendLine();
         sb.AppendLine($"New findings in the after save: {(fresh.Count == 0 ? "none" : fresh.Count.ToString())}" +
                       $" ({b.Results.Sum(r => r.Findings.Count)} in the after save in all, {a.Results.Sum(r => r.Findings.Count)} in the before save)");
@@ -181,16 +177,7 @@ public static class Solo
         }
 
         // Quests that changed state.
-        var qa = a.Quests.GroupBy(q => q.FormId).ToDictionary(g => g.Key, g => g.First());
-        var changes = new List<string>();
-        foreach (var q in b.Quests.OrderBy(q => q.Label, StringComparer.OrdinalIgnoreCase))
-        {
-            string now = Describe(q);
-            if (!qa.TryGetValue(q.FormId, out var p)) changes.Add($"  new      {q.Label}: {now}");
-            else if (Describe(p) is var then && then != now) changes.Add($"  changed  {q.Label}: {then} -> {now}");
-        }
-        foreach (var p in a.Quests.Where(p => b.Quests.All(q => q.FormId != p.FormId)))
-            changes.Add($"  gone     {p.Label} (was {Describe(p)}; the game dropped its change record)");
+        var changes = QuestChanges(a.Quests, b.Quests);
         int show = (int)Math.Min(Math.Max((long)limit * 4, 40), int.MaxValue); // long math: a huge --limit can't overflow
         sb.AppendLine();
         sb.AppendLine($"Quests that changed: {changes.Count}");
@@ -224,6 +211,36 @@ public static class Solo
             IgnoreInaccessible = false,
             RecurseSubdirectories = false,
         }).Select(Path.GetFileName).OfType<string>().ToList();
+
+    /// <summary>The after save's findings that are new, or whose count grew since the before save (with the old count).</summary>
+    internal static List<(Finding F, int? Was)> NewFindings(IEnumerable<Finding> before, IEnumerable<Finding> after)
+    {
+        var old = before.GroupBy(f => (f.Rule, f.Key)).ToDictionary(g => g.Key, g => g.Sum(f => f.Count));
+        var fresh = new List<(Finding F, int? Was)>();
+        foreach (var f in after)
+            if (!old.TryGetValue((f.Rule, f.Key), out int was)) fresh.Add((f, null));
+            else if (f.Count > was) fresh.Add((f, was));
+        return fresh;
+    }
+
+    /// <summary>One line per quest that is new, changed or gone between the two saves. A quest is matched by its plugin
+    /// and its number inside that plugin, not by the save's form ID: a save numbers forms by its own plugin list, so a
+    /// plugin added or removed in front of a quest's plugin gives the same quest another form ID in the other save.</summary>
+    internal static List<string> QuestChanges(IReadOnlyList<QuestRules.Snapshot> before, IReadOnlyList<QuestRules.Snapshot> after)
+    {
+        var qa = before.GroupBy(q => q.Key).ToDictionary(g => g.Key, g => g.First());
+        var inAfter = after.Select(q => q.Key).ToHashSet();
+        var changes = new List<string>();
+        foreach (var q in after.OrderBy(q => q.Label, StringComparer.OrdinalIgnoreCase))
+        {
+            string now = Describe(q);
+            if (!qa.TryGetValue(q.Key, out var p)) changes.Add($"  new      {q.Label}: {now}");
+            else if (Describe(p) is var then && then != now) changes.Add($"  changed  {q.Label}: {then} -> {now}");
+        }
+        foreach (var p in before.Where(p => !inAfter.Contains(p.Key)))
+            changes.Add($"  gone     {p.Label} (was {Describe(p)}; the game dropped its change record)");
+        return changes;
+    }
 
     static string Lines(IEnumerable<string> lines) => string.Concat(lines.Select(l => l + Environment.NewLine));
 

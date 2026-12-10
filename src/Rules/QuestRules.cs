@@ -37,7 +37,11 @@ public static class QuestRules
     sealed record SavedQuest(ChangeRecord Record, QuestState State, Def? Final, string Label);
 
     /// <summary>One quest's saved state in short, for before/after reports (solo).</summary>
-    public sealed record Snapshot(uint FormId, string Label, string Status, ushort? Stage, bool Completed);
+    public sealed record Snapshot(string Plugin, uint LocalId, string Label, string Status, ushort? Stage, bool Completed)
+    {
+        /// <summary>The same quest in another save has the same key (see <see cref="QuestKey(string, uint)"/>).</summary>
+        public string Key => QuestKey(Plugin, LocalId);
+    }
 
     /// <summary>Runs Q1-Q5. When <paramref name="snapshots"/> is given, it is filled with every decoded quest.</summary>
     public static List<RuleResult> Run(SaveContext ctx, int limit, List<Snapshot>? snapshots = null)
@@ -79,7 +83,7 @@ public static class QuestRules
             quests.Add(new SavedQuest(rec, st, final, edid is { Length: > 0 } e ? $"{e} ({rec.Form.Plugin}:{rec.Form.LocalId:X})" : $"{rec.Form.Plugin}:{rec.Form.LocalId:X}"));
         }
 
-        snapshots?.AddRange(quests.Select(q => new Snapshot(q.Record.Form.FormId, q.Label, q.State.Status, q.State.CurrentStage, q.State.Completed)));
+        snapshots?.AddRange(quests.Select(q => new Snapshot(q.Record.Form.Plugin, q.Record.Form.LocalId, q.Label, q.State.Status, q.State.CurrentStage, q.State.Completed)));
         var summary = $"{records.Count:N0} quests in the save, {states.Count:N0} decoded exactly, {quests.Count(q => q.Final != null):N0} compared with their plugin versions";
         string saveType = SaveType(ctx.Path);
         return [Q1(quests, game, limit, summary, failed), Q2(quests, limit), Q3(quests, limit), Q4(quests, limit), Q5(quests, limit, saveType)];
@@ -110,7 +114,7 @@ public static class QuestRules
             if (missing.Count > 0) bad.Add((q, missing));
         }
         Log.Write($"Q2: {bad.Count} quests with done stages the quest no longer has");
-        var findings = bad.Select(b => new Finding("Q2", Level.Warning, Reliability.Exact, b.Q.Record.Form.FormId.ToString("X8"),
+        var findings = bad.Select(b => new Finding("Q2", Level.Warning, Reliability.Exact, QuestKey(b.Q.Record.Form),
             $"{b.Q.Label}: done stage(s) {string.Join(", ", b.Missing)} no longer exist",
             "The save says these stages were done, but the quest as the installed plugins now define it has no such stage. A mod update (or a mod that overrides the quest) probably renumbered or removed them; the quest may not continue as expected.",
             [$"{b.Q.State.Status}, stage {Stage(b.Q)}; the stage list in use comes from {b.Q.Final!.StagePlugin} ({b.Q.Final.Stages.Count} stages; versions: {b.Q.Final.Plugins})"])).ToList();
@@ -127,7 +131,7 @@ public static class QuestRules
             if (missing.Count > 0) bad.Add((q, missing));
         }
         Log.Write($"Q3: {bad.Count} quests with objectives the quest no longer has");
-        var findings = bad.Select(b => new Finding("Q3", Level.Warning, Reliability.Exact, b.Q.Record.Form.FormId.ToString("X8"),
+        var findings = bad.Select(b => new Finding("Q3", Level.Warning, Reliability.Exact, QuestKey(b.Q.Record.Form),
             $"{b.Q.Label}: objective(s) {string.Join(", ", b.Missing)} no longer exist",
             "The save holds state for these objectives, but the quest as the installed plugins now define it has no such objective. A mod update (or a mod that overrides the quest) probably removed them; a shown objective may never clear.",
             [$"{b.Q.State.Status}; the objective list in use comes from {b.Q.Final!.ObjectivePlugin} ({b.Q.Final.Objectives.Count} objectives; versions: {b.Q.Final.Plugins})"])).ToList();
@@ -179,6 +183,13 @@ public static class QuestRules
         return new RuleResult("Q5", "Quests caught starting or stopping, or complete with open objectives (heuristic)", findings,
             [$"{pending.Count:N0} starting or stopping, {doneShown.Count:N0} complete with an open objective"]);
     }
+
+    /// <summary>The key of a quest (and of its Q2 or Q3 finding), which solo uses to find the same quest in the other
+    /// save: the plugin name in lower case and the form's number inside it. Not the form ID, which is numbered by the
+    /// save's own plugin list and so differs between two saves whose plugin lists differ in front of the quest's plugin.</summary>
+    internal static string QuestKey(FormRef form) => QuestKey(form.Plugin, form.LocalId);
+
+    internal static string QuestKey(string plugin, uint localId) => $"{plugin.ToLowerInvariant()}:{localId:X}";
 
     /// <summary>The quest's current stage, or "-" when it has none (as sf-save-reader prints it).</summary>
     static string Stage(SavedQuest q) => q.State.CurrentStage?.ToString() ?? "-";
