@@ -67,12 +67,22 @@ try
     }
     cl.RefuseUnknown(command);
     cl.RefuseRepeats();
+    // The numbers and the solo pair are checked before --log is opened too, so a refused command line writes no log.
+    int limit = cl.Limit();
+    string? before = null, after = null;
+    bool pair = false;
+    if (command == "solo")
+    {
+        before = cl.Value("--before"); after = cl.Value("--after");
+        pair = cl.Has("--before") || cl.Has("--after");
+        if (pair && (before is null || after is null))
+            throw new UserError("solo with saves needs both --before <a.sfs> and --after <b.sfs>", "pass the save made before the test and the one made after it");
+    }
     Log.Open(cl.Option("--log"), cl.Has("--verbose"));
     switch (command)
     {
         case "check":
         {
-            int limit = cl.Limit();
             var ctx = SaveContext.Open(args[1], DataFolder(), cl.Option("--lang") ?? "en");
             var results = Structure.Run(ctx, limit);
             if (cl.Option("--plugins") is { } pl) results.AddRange(ModList.Run(ctx, PluginList.Read(pl)));
@@ -85,11 +95,6 @@ try
         }
         case "solo":
         {
-            int limit = cl.Limit();
-            string? before = cl.Value("--before"), after = cl.Value("--after");
-            bool pair = cl.Has("--before") || cl.Has("--after");
-            if (pair && (before is null || after is null))
-                throw new UserError("solo with saves needs both --before <a.sfs> and --after <b.sfs>", "pass the save made before the test and the one made after it");
             string dir = cl.Option("--reports") ?? Solo.ReportsDir();
             // Two saves are read: under --redact the log waits for both character names.
             Redact.ExpectPlayers(2);

@@ -10,7 +10,11 @@ public sealed record PluginList(string Path, List<(string Name, bool Active)> En
         if (!File.Exists(path)) throw new UserError($"no plugins file {path}",
             "pass --plugins <plugins.txt>: the game's %LOCALAPPDATA%\\Starfield\\Plugins.txt, or a Vortex export of it");
         var entries = new List<(string, bool)>();
-        foreach (var raw in File.ReadAllLines(path))
+        string[] lines;
+        try { lines = File.ReadAllLines(path); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { throw IoErrors.Unreadable("the plugins file", path, e); }
+        foreach (var raw in lines)
         {
             var line = raw.Trim();
             if (line.Length == 0 || line.StartsWith('#')) continue;

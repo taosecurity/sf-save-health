@@ -46,6 +46,13 @@ public static class QuestRules
     /// <summary>Runs Q1-Q5. When <paramref name="snapshots"/> is given, it is filled with every decoded quest.</summary>
     public static List<RuleResult> Run(SaveContext ctx, int limit, List<Snapshot>? snapshots = null)
     {
+        try { return RunCore(ctx, limit, snapshots); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { throw IoErrors.Unreadable("a plugin in the Data folder", ctx.Game.DataDir, e); }
+    }
+
+    static List<RuleResult> RunCore(SaveContext ctx, int limit, List<Snapshot>? snapshots)
+    {
         var (g, body, game) = (ctx.Save, ctx.Body, ctx.Game);
         var records = body.Records.Where(r => r.FormType == QuestFormType && !r.Form.IsNull && !r.Form.IsCreated).ToList();
 

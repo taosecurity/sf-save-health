@@ -6,6 +6,10 @@
 
 - `solo` no longer lists unchanged quests as both `new` and `gone` when a plugin was added or removed in front of their plugin between the two saves. Quests are now matched by plugin name and the form's number inside that plugin, not by the save's form ID (which a save numbers by its own plugin list).
 - `solo` no longer lists B1 (objects created during play) as a new note in every run once a save is past 60,000 created objects. B1 counts as new only when it first appears or rises from note to warning; other findings still count as new when their count grows.
+- `solo` given a file that is not a zip now says so, naming the file and what to pass instead, instead of showing a raw "End of Central Directory" message.
+- A save made by an older game version (before save version 153) now says to load it in the current game and save it again; a newer one still says the game has probably been updated.
+- A bad `--limit`, or `--before` without `--after` (or the reverse), is refused before the log file is opened, so a refused command line writes no log.
+- A `--plugins` file or a Data-folder plugin that can't be read (in use, no access) now names that file or folder with its own fix line, not "error reading" the save.
 
 ### Behavior change
 

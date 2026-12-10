@@ -81,7 +81,14 @@ public static class Solo
     /// zip paths with backslashes, so both separators are accepted.</summary>
     static (string Before, string After) Extract(string zipPath, string tmp)
     {
-        using var zip = ZipFile.OpenRead(zipPath);
+        ZipArchive zip;
+        try { zip = ZipFile.OpenRead(zipPath); }
+        catch (InvalidDataException)
+        {
+            throw new UserError($"{Path.GetFileName(zipPath)} is not a zip file",
+                "pass the zip that sf-log-collector made with its p option (StarfieldLogs-*.zip); if it is one, it may be damaged, so make it again. For two saves use --before <a.sfs> --after <b.sfs>");
+        }
+        using var _ = zip;
         List<ZipArchiveEntry> Find(string prefix) => zip.Entries.Where(e =>
         {
             string n = e.FullName.Replace('\\', '/');
