@@ -58,6 +58,28 @@ public class SoloCompareTests
         Assert.Empty(Solo.NewFindings([Q2(a)], [Q2(b)]));
     }
 
+    static Finding B1(Level level, int created) => new("B1", level, Reliability.Heuristic, "b1", $"{created} created", "m", []) { Count = created };
+
+    [Fact]
+    public void B1_is_not_new_when_only_its_count_grows()
+    {
+        Assert.Empty(Solo.NewFindings([B1(Level.Note, 70_000)], [B1(Level.Note, 75_000)]));
+        Assert.Empty(Solo.NewFindings([B1(Level.Warning, 160_000)], [B1(Level.Warning, 170_000)]));
+    }
+
+    [Fact]
+    public void B1_is_new_when_its_level_rises_or_it_first_appears()
+    {
+        var rose = Solo.NewFindings([B1(Level.Note, 140_000)], [B1(Level.Warning, 155_000)]);
+        Assert.Single(rose);
+        Assert.Equal(Level.Warning, rose[0].F.Level);
+        Assert.Equal(140_000, rose[0].Was);
+
+        var first = Solo.NewFindings([], [B1(Level.Note, 61_000)]);
+        Assert.Single(first);
+        Assert.Null(first[0].Was);
+    }
+
     [Fact]
     public void Other_findings_still_count_as_new_when_they_grow()
     {

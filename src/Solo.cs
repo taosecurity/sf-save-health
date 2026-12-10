@@ -212,14 +212,16 @@ public static class Solo
             RecurseSubdirectories = false,
         }).Select(Path.GetFileName).OfType<string>().ToList();
 
-    /// <summary>The after save's findings that are new, or whose count grew since the before save (with the old count).</summary>
+    /// <summary>The after save's findings that are new, or whose count grew since the before save (with the old count).
+    /// B1 (objects created during play) counts as new only when its level rises (Note to Warning): the count grows in
+    /// almost every session, so on a save already past the note level growth alone would be listed every time.</summary>
     internal static List<(Finding F, int? Was)> NewFindings(IEnumerable<Finding> before, IEnumerable<Finding> after)
     {
-        var old = before.GroupBy(f => (f.Rule, f.Key)).ToDictionary(g => g.Key, g => g.Sum(f => f.Count));
+        var old = before.GroupBy(f => (f.Rule, f.Key)).ToDictionary(g => g.Key, g => (Count: g.Sum(f => f.Count), Level: g.Max(f => f.Level)));
         var fresh = new List<(Finding F, int? Was)>();
         foreach (var f in after)
-            if (!old.TryGetValue((f.Rule, f.Key), out int was)) fresh.Add((f, null));
-            else if (f.Count > was) fresh.Add((f, was));
+            if (!old.TryGetValue((f.Rule, f.Key), out var was)) fresh.Add((f, null));
+            else if (f.Rule == "B1" ? f.Level > was.Level : f.Count > was.Count) fresh.Add((f, was.Count));
         return fresh;
     }
 
