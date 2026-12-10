@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.5 (unreleased)
+
+### Fixes
+
+- `solo` no longer lists unchanged quests as both `new` and `gone` when a plugin was added or removed in front of their plugin between the two saves. Quests are now matched by plugin name and the form's number inside that plugin, not by the save's form ID (which a save numbers by its own plugin list).
+- `solo` no longer lists B1 (objects created during play) as a new note in every run once a save is past 60,000 created objects. B1 counts as new only when it first appears or rises from note to warning; other findings still count as new when their count grows.
+
+### Behavior change
+
+- The `Key` of a Q2 or Q3 finding in the JSON report is now `<plugin>:<form number>` in lower case (for example `starfield.esm:3448`), not the save's form ID (`00003448`). The schema name stays `savehealth-report/1`.
+
 ## 0.7.4 (2026-11-23)
 
 ### What's new
