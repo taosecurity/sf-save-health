@@ -45,7 +45,7 @@ To type plain `sf-save-health` instead, add the folder to PATH for the current w
 sf-save-health --help
 ```
 
-Expected: the usage text on stderr, starting `usage: sf-save-health check <save.sfs>`, and exit code 0 (since 0.7.4; 0.7.3 and older exit 3 here). To read only the version, run `sf-save-health --version`: it prints `sf-save-health 0.7.4` on stdout and exits 0. The version is also in the first line of every report, for example `sf-save-health 0.7.4: Save3_....sfs`.
+Expected: the usage text on stderr, starting `usage: sf-save-health check <save.sfs>`, and exit code 0 (since 0.7.4; 0.7.3 and older exit 3 here). To read only the version, run `sf-save-health --version`: it prints `sf-save-health 0.7.5` on stdout and exits 0. The version is also in the first line of every report, for example `sf-save-health 0.7.5: Save3_....sfs`.
 
 To run the unit tests from a source clone (made-up files only, no game or saves needed): `dotnet test tests/SfSaveHealth.Tests -c Release` (expect all tests passed).
 
@@ -102,8 +102,9 @@ No log file unless asked for. If the `--log` file can't be written during a run 
 ## 9. Limits
 
 1. It never changes, moves or locks a save, never uploads anything and doesn't use the network.
-2. Only saves written by Starfield 1.16.244 (header version 27, save version 153) are checked; others exit 3. Loading an old save in the current game and saving again makes a supported save.
+2. Only saves written by Starfield 1.16.244 (header version 27, save version 153) are checked; others exit 3. Loading an old save in the current game and saving again makes a supported save. A save from an older game version gets that advice in the error's `fix:` line; a newer one is told the game has probably been updated.
 3. It checks against one Data folder. Under Mod Organizer 2, run it from MO2 as an MO2 executable, or the mods' plugins are not seen and every mod looks missing.
 4. Papyrus script data (orphaned scripts, stuck stacks) is not checked yet. Rules Q4, Q5 and B1 are heuristics and can raise false alarms; say so when you report them.
 5. `--redact` hides names and paths, not plugin names, form IDs, quest names or locations.
 6. Don't tell a player a save is "safe" from exit code 0 alone: report what was checked and what wasn't (the last lines of the report).
+7. Known small limits are listed in the README under "Known limits" (for example `--log` naming an input file, and `--redact` also hiding a plugin name that holds the user name). Mention them only if a user runs into one.

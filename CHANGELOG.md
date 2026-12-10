@@ -15,6 +15,20 @@
 
 - The `Key` of a Q2 or Q3 finding in the JSON report is now `<plugin>:<form number>` in lower case (for example `starfield.esm:3448`), not the save's form ID (`00003448`). The schema name stays `savehealth-report/1`.
 
+### What's new
+
+- The release zip is now built by the repository's own release job from the tagged commit, and holds `PRIVACY.md`. The README has a "Known limits" section.
+
+### Example
+
+A file that is not a zip, given to `solo` (here a text file renamed `notes.zip`):
+
+    > sf-save-health solo notes.zip
+    error: notes.zip is not a zip file
+      fix: pass the zip that sf-log-collector made with its p option (StarfieldLogs-*.zip); if it is one, it may be damaged, so make it again. For two saves use --before <a.sfs> --after <b.sfs>
+
+The run ends with exit code 3. The output was checked with the 0.7.5 build.
+
 ## 0.7.4 (2026-11-23)
 
 ### What's new
