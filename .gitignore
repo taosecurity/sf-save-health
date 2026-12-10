@@ -7,3 +7,4 @@ publish/
 *.sfs
 *.log
 sf-save-health-reports/
+dist/
