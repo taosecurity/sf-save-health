@@ -45,7 +45,7 @@ To type plain `sf-save-health` instead, add the folder to PATH for the current w
 sf-save-health --help
 ```
 
-Expected: the usage text on stderr, starting `usage: sf-save-health check <save.sfs>`, and exit code 0 (since 0.7.4; 0.7.3 and older exit 3 here). To read only the version, run `sf-save-health --version`: it prints `sf-save-health 0.7.5` on stdout and exits 0. The version is also in the first line of every report, for example `sf-save-health 0.7.5: Save3_....sfs`.
+Expected: the usage text on stderr, starting `usage: sf-save-health check <save.sfs>`, and exit code 0 (since 0.7.4; 0.7.3 and older exit 3 here). To read only the version, run `sf-save-health --version`: it prints `sf-save-health 0.8.0` on stdout and exits 0. The version is also in the first line of every report, for example `sf-save-health 0.8.0: Save3_....sfs`.
 
 To run the unit tests from a source clone (made-up files only, no game or saves needed): `dotnet test tests/SfSaveHealth.Tests -c Release` (expect all tests passed).
 
