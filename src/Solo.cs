@@ -13,7 +13,7 @@ public static class Solo
     /// <summary>Text = what the screen shows; FullText = the saved report (every quest change).</summary>
     public sealed record Outcome(string Text, string FullText, int ExitCode, string Verdict);
 
-    public static Outcome Run(string zipPath, string dataDir, string language, int limit)
+    public static Outcome Run(string zipPath, string dataDir, string language, int limit, string? documentsData = null)
     {
         if (!File.Exists(zipPath)) throw new UserError($"no zip {zipPath}",
             "pass the zip that sf-log-collector made with its p option (StarfieldLogs-*.zip), or two saves with --before <a.sfs> --after <b.sfs>");
@@ -22,8 +22,8 @@ public static class Solo
         try
         {
             var (before, after) = Extract(zipPath, tmp);
-            var a = Check(before, dataDir, language, limit);
-            var b = Check(after, dataDir, language, limit);
+            var a = Check(before, dataDir, language, limit, documentsData);
+            var b = Check(after, dataDir, language, limit, documentsData);
             return Compare(Path.GetFileName(zipPath), a, b, limit);
         }
         finally { RemoveTemp(tmp); }
@@ -43,7 +43,7 @@ public static class Solo
     /// <summary>solo --before &lt;a.sfs&gt; --after &lt;b.sfs&gt;: the same comparison for two saves given directly, with the
     /// same refusals as the zip (no exit saves, not the same save twice, same character, after not older).
     /// The saves are only read.</summary>
-    public static Outcome RunPair(string beforePath, string afterPath, string dataDir, string language, int limit)
+    public static Outcome RunPair(string beforePath, string afterPath, string dataDir, string language, int limit, string? documentsData = null)
     {
         foreach (var (p, which) in new[] { (beforePath, "--before"), (afterPath, "--after") })
             if (!File.Exists(p)) throw new UserError($"no save file {p} ({which})", "check the path; saves end in .sfs");
@@ -57,8 +57,8 @@ public static class Solo
         var paths = OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
         if (Path.GetFullPath(beforePath).Equals(Path.GetFullPath(afterPath), paths) || SameBytes(beforePath, afterPath))
             throw new UserError($"the before and after saves are the same save ({nb})", "make a new hard save after the test, and pass it with --after");
-        var a = Check(beforePath, dataDir, language, limit);
-        var b = Check(afterPath, dataDir, language, limit);
+        var a = Check(beforePath, dataDir, language, limit, documentsData);
+        var b = Check(afterPath, dataDir, language, limit, documentsData);
         return Compare($"{nb} -> {na}", a, b, limit);
     }
 
@@ -113,9 +113,9 @@ public static class Solo
 
     static string Name(ZipArchiveEntry e) => Path.GetFileName(e.FullName.Replace('\\', '/'));
 
-    static Side Check(string path, string dataDir, string language, int limit)
+    static Side Check(string path, string dataDir, string language, int limit, string? documentsData = null)
     {
-        var ctx = SaveContext.Open(path, dataDir, language);
+        var ctx = SaveContext.Open(path, dataDir, language, documentsData);
         var quests = new List<QuestRules.Snapshot>();
         var results = Structure.Run(ctx, limit);
         results.AddRange(QuestRules.Run(ctx, limit, quests));
@@ -136,7 +136,7 @@ public static class Solo
         sb.AppendLine($"sf-save-health {typeof(Solo).Assembly.GetName().Version?.ToString(3)} solo: {label}");
         sb.AppendLine($"  before: {Path.GetFileName(a.Ctx.Path)}  level {ga.PlayerLevel}, {ga.Location}, playtime {ga.PlaytimeText}, saved {ga.SaveTimeUtc:yyyy-MM-dd HH:mm} UTC");
         sb.AppendLine($"  after:  {Path.GetFileName(b.Ctx.Path)}  level {gb.PlayerLevel}, {gb.Location}, playtime {gb.PlaytimeText}, saved {gb.SaveTimeUtc:yyyy-MM-dd HH:mm} UTC");
-        sb.AppendLine($"  {Redact.Name(gb.PlayerName)}; checked against {b.Ctx.Game.DataDir}");
+        sb.AppendLine($"  {Redact.Name(gb.PlayerName)}; checked against {b.Ctx.CheckedAgainst}");
 
         // Profile check first, so a wrong Vortex profile isn't mistaken for a broken save.
         sb.AppendLine();
@@ -145,8 +145,9 @@ public static class Solo
         var namesB = gb.Plugins.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var added = gb.Plugins.Where(p => !namesA.Contains(p.Name)).Select(p => p.Name).ToList();
         var removed = ga.Plugins.Where(p => !namesB.Contains(p.Name)).Select(p => p.Name).ToList();
-        var missing = gb.Plugins.Where(p => !b.Ctx.Game.HasPlugin(p.Name)).Select(p => p.Name).ToList();
-        var extra = DataMasters(b.Ctx.Game.DataDir)
+        var missing = gb.Plugins.Where(p => !b.Ctx.HasPlugin(p.Name)).Select(p => p.Name).ToList();
+        var extra = DataMasters(b.Ctx.Game.DataDir).Concat(b.Ctx.Documents is { } docs ? DataMasters(docs.DataDir) : [])
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(n => !namesB.Contains(n)).Order(StringComparer.OrdinalIgnoreCase).ToList();
         sb.AppendLine($"  {gb.Plugins.Count} in the after save ({ga.Plugins.Count} before)");
         if (added.Count > 0) sb.AppendLine($"  new since the before save: {string.Join(", ", added)}");

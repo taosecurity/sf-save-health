@@ -41,10 +41,11 @@ public static class ModList
 
     public static List<RuleResult> Run(SaveContext ctx, PluginList list)
     {
-        var (g, body, game) = (ctx.Save, ctx.Body, ctx.Game);
+        var (g, body) = (ctx.Save, ctx.Body);
         var listed = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         foreach (var (n, a) in list.Entries) listed[n] = a;   // a later line wins, as in the game
-        bool On(string p) => listed.TryGetValue(p, out var a) ? a : IsOfficial(p) && game.HasPlugin(p);
+        // Installed: in the game's Data folder or the Documents Data folder (Creations bought in the game).
+        bool On(string p) => listed.TryGetValue(p, out var a) ? a : IsOfficial(p) && ctx.HasPlugin(p);
 
         // Data left behind per plugin: the plugin's own change records, and references to its forms inside records.
         var counts = body.Records.Select(r => (r.Form, Ref: false))
@@ -60,7 +61,7 @@ public static class ModList
         foreach (var p in off)
         {
             var (records, refs) = counts.GetValueOrDefault(p.Name);
-            bool installed = game.HasPlugin(p.Name);
+            bool installed = ctx.HasPlugin(p.Name);
             if (!installed) notInData++;
             if (records + refs > 0) leftovers++;
             string why = listed.ContainsKey(p.Name) ? "turned off in the list" : "not in the list";
@@ -85,7 +86,7 @@ public static class ModList
             s1.Add("That's a lot: this list probably belongs to a different Vortex profile than the one this save was made with.");
 
         // M2: turned on in the list, file not installed (the game skips it without a word).
-        var m2 = list.Entries.Where(e => e.Active && !game.HasPlugin(e.Name)).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase)
+        var m2 = list.Entries.Where(e => e.Active && !ctx.HasPlugin(e.Name)).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase)
             .Select(n => new Finding("M2", Level.Warning, Reliability.Exact, n.ToLowerInvariant(), $"turned on but not installed: {n}",
                 "The list turns this plugin on, but its file isn't in the Data folder, so the game skips it. Is the mod deployed, or is --data the right folder?", []))
             .ToList();

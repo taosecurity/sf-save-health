@@ -15,12 +15,13 @@ public static class Structure
             .Concat(body.Records.SelectMany(r => r.References.Select(x => new Use(x, r, true))))
             .Where(u => !u.Form.IsNull && !u.Form.IsCreated).ToList();
         Log.Write($"structure: {body.Records.Count} change records, {uses.Count(u => u.IsReference)} references to plugin forms, {g.Plugins.Count} plugins");
-        return [S1(g, game, uses), S2(game, uses, limit), S3(game, uses, limit)];
+        return [S1(ctx, uses), S2(game, uses, limit), S3(game, uses, limit)];
     }
 
-    static RuleResult S1(SaveGame g, GameData game, List<Use> uses)
+    static RuleResult S1(SaveContext ctx, List<Use> uses)
     {
-        var missing = g.Plugins.Where(p => !game.HasPlugin(p.Name)).ToList();
+        var g = ctx.Save;
+        var missing = g.Plugins.Where(p => !ctx.HasPlugin(p.Name)).ToList();
         var findings = new List<Finding>();
         int leftovers = 0;
         foreach (var p in missing)

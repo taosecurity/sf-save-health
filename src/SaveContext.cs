@@ -14,6 +14,34 @@ public sealed class SaveContext
     public required SaveGame Save { get; init; }
     public required SaveBody Body { get; init; }
     public required GameData Game { get; init; }
+    /// <summary>The second plugin folder, <c>Documents\My Games\Starfield\Data</c>, where Steam installs Creations
+    /// bought in the game; null when it doesn't exist (or is the --data folder itself). The game loads plugins from
+    /// both, so S1, M1, M2, Q1 and solo's plugin lines count a plugin in either as installed.</summary>
+    public GameData? Documents { get; init; }
+
+    /// <summary>Whether the game's Data folder or the Documents Data folder holds this plugin.</summary>
+    public bool HasPlugin(string plugin) => Game.HasPlugin(plugin) || Documents?.HasPlugin(plugin) == true;
+
+    /// <summary>The folder or folders the report says it checked against.</summary>
+    public string CheckedAgainst => Documents is null ? Game.DataDir : $"{Game.DataDir} and {Documents.DataDir}";
+
+    /// <summary><c>Documents\My Games\Starfield\Data</c> of this Windows user (found as sf-mod-check finds it); null when
+    /// the system has no Documents folder.</summary>
+    internal static string? MyGamesData() =>
+        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments) is { Length: > 0 } docs ? System.IO.Path.Combine(docs, "My Games", "Starfield", "Data") : null;
+
+    /// <summary>The Documents Data folder to search after <paramref name="dataDir"/>, or null: none given and none on
+    /// this PC, a folder that doesn't exist, or the same folder as --data.</summary>
+    internal static GameData? DocumentsData(string dataDir, string? documentsData, string language)
+    {
+        documentsData ??= MyGamesData();
+        if (string.IsNullOrWhiteSpace(documentsData) || !Directory.Exists(documentsData)) return null;
+        string full = System.IO.Path.GetFullPath(documentsData).TrimEnd('\\', '/');
+        if (string.Equals(full, System.IO.Path.GetFullPath(dataDir).TrimEnd('\\', '/'),
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return null;
+        Log.Write($"plugins are also looked for in {full} (after {dataDir})");
+        return new GameData(full, language);
+    }
 
     /// <summary>The fix line for a save version Save Health doesn't support: older than the oldest supported one means
     /// the save needs loading and saving again in the current game; anything else, the game has moved on.</summary>
@@ -22,7 +50,8 @@ public sealed class SaveContext
             ? "this save was made by an older game version: load it in the current game and save it again, then check the new save"
             : "the game has probably been updated; this save can't be checked until Save Health supports the new version";
 
-    public static SaveContext Open(string path, string dataDir, string language)
+    /// <param name="documentsData">the Documents Data folder (tests; null: this user's real one)</param>
+    public static SaveContext Open(string path, string dataDir, string language, string? documentsData = null)
     {
         if (!File.Exists(path)) throw new UserError($"no save file {path}", "check the path; saves end in .sfs");
         if (!Directory.Exists(dataDir)) throw new UserError($"no Data folder {dataDir}", "pass --data <your Starfield\\Data folder>");
@@ -36,7 +65,8 @@ public sealed class SaveContext
         var body = Damaged(path, () => SaveBody.Parse(c.Inner, g));
         foreach (var w in g.Warnings.Concat(body.Warnings)) Log.Write($"parser warning: {w}");
         Log.Write($"parsed: save {g.SaveNumber}, {Redact.Name(g.PlayerName)} level {g.PlayerLevel}, {g.Plugins.Count} plugins, {body.Records.Count} change records");
-        return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language) };
+        return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language),
+            Documents = DocumentsData(dataDir, documentsData, language) };
     }
 
     /// <summary>Runs a parser read of the save. Bytes the parser refuses (a header that claims far more data than the

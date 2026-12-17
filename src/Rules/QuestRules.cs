@@ -48,7 +48,7 @@ public static class QuestRules
     {
         try { return RunCore(ctx, limit, snapshots); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        { throw IoErrors.Unreadable("a plugin in the Data folder", ctx.Game.DataDir, e); }
+        { throw IoErrors.Unreadable(ctx.Documents is null ? "a plugin in the Data folder" : "a plugin in the Data folders", ctx.CheckedAgainst, e); }
     }
 
     static List<RuleResult> RunCore(SaveContext ctx, int limit, List<Snapshot>? snapshots)
@@ -64,8 +64,10 @@ public static class QuestRules
         Log.Write($"quests: {records.Count} change records of form type {QuestFormType}, {states.Count} decoded, {failed} not decoded");
 
         // The plugin versions: open the installed plugins in the save's order (each plugin's masters come first).
-        using var kit = new Kit(game.DataDir);
-        var installed = g.Plugins.Where(p => game.HasPlugin(p.Name)).ToList();
+        // BuildKit searches its extra folders before the Data folder, so a plugin in both is read from the Documents
+        // copy; only the existence check (HasPlugin) matters for Q1.
+        using var kit = new Kit(game.DataDir, ctx.Documents is { } docs ? [docs.DataDir] : null);
+        var installed = g.Plugins.Where(p => ctx.HasPlugin(p.Name)).ToList();
         foreach (var p in installed)
             if (kit.TryOpen(p.Name) is null) Log.Write($"quests: {p.Name} (or one of its masters) could not be opened with Mutagen");
         Log.Write($"quests: Mutagen load order {string.Join(", ", kit.LoadOrder.Select(m => m.ModKey.FileName.String))}");
@@ -93,15 +95,15 @@ public static class QuestRules
         snapshots?.AddRange(quests.Select(q => new Snapshot(q.Record.Form.Plugin, q.Record.Form.LocalId, q.Label, q.State.Status, q.State.CurrentStage, q.State.Completed)));
         var summary = $"{records.Count:N0} quests in the save, {states.Count:N0} decoded exactly, {quests.Count(q => q.Final != null):N0} compared with their plugin versions";
         string saveType = SaveType(ctx.Path);
-        return [Q1(quests, game, limit, summary, failed), Q2(quests, limit), Q3(quests, limit), Q4(quests, limit), Q5(quests, limit, saveType)];
+        return [Q1(quests, ctx, limit, summary, failed), Q2(quests, limit), Q3(quests, limit), Q4(quests, limit), Q5(quests, limit, saveType)];
     }
 
     static bool Running(QuestState s) => s.Enabled;
 
-    static RuleResult Q1(List<SavedQuest> quests, SfsReader.GameData game, int limit, string summary, int failed)
+    static RuleResult Q1(List<SavedQuest> quests, SaveContext ctx, int limit, string summary, int failed)
     {
         var findings = new List<Finding>();
-        foreach (var grp in quests.Where(q => !game.HasPlugin(q.Record.Form.Plugin) && Running(q.State))
+        foreach (var grp in quests.Where(q => !ctx.HasPlugin(q.Record.Form.Plugin) && Running(q.State))
                      .GroupBy(q => q.Record.Form.Plugin, StringComparer.OrdinalIgnoreCase))
             findings.Add(new Finding("Q1", Level.Warning, Reliability.Exact, grp.Key.ToLowerInvariant(),
                 $"{grp.Key}: {grp.Count()} quest(s) still running, but the plugin is not installed",

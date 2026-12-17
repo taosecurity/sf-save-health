@@ -26,7 +26,7 @@ public static class Report
         var sb = new StringBuilder();
         sb.AppendLine($"sf-save-health {typeof(Report).Assembly.GetName().Version?.ToString(3)}: {Path.GetFileName(ctx.Path)}");
         sb.AppendLine($"  {Redact.Name(g.PlayerName)}, level {g.PlayerLevel}, {g.Location}, playtime {g.PlaytimeText}, saved {g.SaveTimeUtc:yyyy-MM-dd HH:mm} UTC");
-        sb.AppendLine($"  {g.Plugins.Count} plugins in the save; checked against {ctx.Game.DataDir}");
+        sb.AppendLine($"  {g.Plugins.Count} plugins in the save; checked against {ctx.CheckedAgainst}");
         foreach (var r in results)
         {
             sb.AppendLine();
@@ -57,6 +57,7 @@ public static class Report
         version = typeof(Report).Assembly.GetName().Version?.ToString(3),
         save = new { file = Path.GetFileName(ctx.Path), ctx.Save.SaveVersion, ctx.Save.PlayerLevel, plugins = ctx.Save.Plugins.Count },
         data = ctx.Game.DataDir,
+        documentsData = ctx.Documents?.DataDir,
         verdict = Verdict(results),
         exitCode = ExitCode(results),
         rules = results,
