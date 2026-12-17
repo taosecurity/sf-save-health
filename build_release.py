@@ -41,10 +41,17 @@ def stale_banners(version):
     found = []
     for name in ("README.md", "AGENTS.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
-        for m in re.finditer(r"sf-save-health (\d+\.\d+\.\d+)(?:-[0-9A-Za-z.]+)?(?: \(?(?:solo|check)\)?)?(?: report)?:", text):
+        # Banner lines, and the `--version` output shown in backticks ("prints `sf-save-health 0.7.5`").
+        for m in re.finditer(r"sf-save-health (\d+\.\d+\.\d+)(?:-[0-9A-Za-z.]+)?(?: \(?(?:solo|check)\)?)?(?: report)?(?::|`)", text):
             if m.group(1) != version:
                 found.append(f"{name}:{text.count(chr(10), 0, m.start()) + 1}: {m.group(0)}")
     return found
+
+
+def unreleased_headings():
+    """CHANGELOG headings that still say "unreleased": a release is dated before it ships."""
+    text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    return [line for line in text.splitlines() if line.startswith("#") and "unreleased" in line.lower()]
 
 
 def main():
@@ -58,6 +65,9 @@ def main():
         fail(f"tag {args.tag!r} doesn't match the csproj version {version} (expected v{version})")
     if bad := stale_banners(version):
         fail(f"stale version banner(s) (the build is {version}): " + "; ".join(bad))
+
+    if bad := unreleased_headings():
+        fail("CHANGELOG.md has an unreleased heading (date it first): " + "; ".join(bad))
 
     extras = [(ROOT / n, n) for n in ("README.md", "AGENTS.md", "PRIVACY.md", "LICENSE", "NOTICE")]
     extras.append((ROOT / "external" / "sf-save-reader" / "LICENSE", "licenses/sf-save-reader-LICENSE.txt"))

@@ -278,7 +278,7 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
-- `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `ai` and a plugin `Better-AI.esm`) is hidden too. It errs on the side of hiding.
+- `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Samurai.esm`) is hidden too. It errs on the side of hiding.
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.
 - When no quest stage is done, the reader reports no current stage ("stage -"); whether the game itself calls that 0 is not proven.
