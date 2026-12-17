@@ -3,7 +3,7 @@
   <!-- sf-save-health unit tests. Every file they use is made by the tests in a temp folder: no saves or game files needed.
        dotnet test tests\SfSaveHealth.Tests -->
   <PropertyGroup>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
