@@ -77,7 +77,8 @@ public static class QuestRules
 
         // The plugin versions: open the installed plugins in the save's order (each plugin's masters come first).
         // BuildKit searches its extra folders before the Data folder, so a plugin in both is read from the Documents
-        // copy; only the existence check (HasPlugin) matters for Q1.
+        // copy (as sf-mod-check orders them) by Q2 to Q5 and the quest names, while S3 reads the Data copy (README,
+        // Known limits).
         using var kit = new Kit(game.DataDir, ctx.Documents is { } docs ? [docs.DataDir] : null);
         var installed = g.Plugins.Where(p => ctx.HasPlugin(p.Name)).ToList();
         foreach (var p in installed)

@@ -5,7 +5,7 @@
 ### What's new
 
 - The tool now runs on .NET 10 (the zip needs the .NET 10 runtime) and uses sf-save-reader 0.4.0 and BuildKit 0.8.0.
-- Plugins are also looked for in `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations, after the game's Data folder. Rules S1, M1, M2 and Q1 and `solo`'s plugin lines count a plugin there as installed. The JSON report has a new field, `documentsData`.
+- Plugins are also looked for in `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations, after the game's Data folder. Rules S1, M1, M2 and the quest rules (Q1 to Q5) and `solo`'s plugin lines count a plugin there as installed, and the quest rules read its quests. The JSON report has a new field, `documentsData`.
 
 ### Fixes
 
@@ -15,7 +15,7 @@
 
 ### Behavior change
 
-- A plugin that exists only in `Documents\My Games\Starfield\Data` is now counted as installed, so a save that used to report it missing (S1) no longer does. Rule S3 and quest names still read only `--data` (see Known limits).
+- A plugin that exists only in `Documents\My Games\Starfield\Data` is now counted as installed, so a save that used to report it missing (S1) no longer does. Rule S3 and the form names it shows still read only `--data`, and a plugin in both folders is read from the Documents copy by the quest rules (see Known limits).
 
 ### Example
 
