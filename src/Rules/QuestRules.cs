@@ -51,6 +51,18 @@ public static class QuestRules
         { throw IoErrors.Unreadable(ctx.Documents is null ? "a plugin in the Data folder" : "a plugin in the Data folders", ctx.CheckedAgainst, e); }
     }
 
+    /// <summary>Opens one plugin. A plugin that is in use keeps the "close it" advice (the outer catch); one that is cut
+    /// short or damaged is named, with the fix to reinstall that mod.</summary>
+    internal static T? OpenPlugin<T>(Func<string, T?> open, string plugin) where T : class
+    {
+        try { return open(plugin); }
+        catch (Exception e) when (e is not (UserError or IOException or UnauthorizedAccessException or OptionTableError))
+        {
+            throw new UserError($"couldn't read the plugin {plugin}: {e.Message}",
+                $"{plugin} may be cut short or damaged (an interrupted download or install); reinstall that mod, then run again");
+        }
+    }
+
     static List<RuleResult> RunCore(SaveContext ctx, int limit, List<Snapshot>? snapshots)
     {
         var (g, body, game) = (ctx.Save, ctx.Body, ctx.Game);
@@ -69,7 +81,7 @@ public static class QuestRules
         using var kit = new Kit(game.DataDir, ctx.Documents is { } docs ? [docs.DataDir] : null);
         var installed = g.Plugins.Where(p => ctx.HasPlugin(p.Name)).ToList();
         foreach (var p in installed)
-            if (kit.TryOpen(p.Name) is null) Log.Write($"quests: {p.Name} (or one of its masters) could not be opened with Mutagen");
+            if (OpenPlugin(kit.TryOpen, p.Name) is null) Log.Write($"quests: {p.Name} (or one of its masters) could not be opened with Mutagen");
         Log.Write($"quests: Mutagen load order {string.Join(", ", kit.LoadOrder.Select(m => m.ModKey.FileName.String))}");
         var cache = kit.LinkCache;
         var opened = kit.LoadOrder.Select(m => m.ModKey.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);

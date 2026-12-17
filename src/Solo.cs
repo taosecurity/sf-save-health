@@ -79,16 +79,20 @@ public static class Solo
 
     /// <summary>Copies the two saves out of the zip into a temporary folder (the zip is only read). The collector writes
     /// zip paths with backslashes, so both separators are accepted.</summary>
-    static (string Before, string After) Extract(string zipPath, string tmp)
+    internal static (string Before, string After) Extract(string zipPath, string tmp)
     {
-        ZipArchive zip;
-        try { zip = ZipFile.OpenRead(zipPath); }
+        try { return ExtractCore(zipPath, tmp); }
         catch (InvalidDataException)
         {
-            throw new UserError($"{Path.GetFileName(zipPath)} is not a zip file",
+            // A zip with a damaged central directory can open, then fail when its entries are listed or read.
+            throw new UserError($"{Path.GetFileName(zipPath)} is not a zip file, or it is damaged",
                 "pass the zip that sf-log-collector made with its p option (StarfieldLogs-*.zip); if it is one, it may be damaged, so make it again. For two saves use --before <a.sfs> --after <b.sfs>");
         }
-        using var _ = zip;
+    }
+
+    static (string Before, string After) ExtractCore(string zipPath, string tmp)
+    {
+        using var zip = ZipFile.OpenRead(zipPath);
         List<ZipArchiveEntry> Find(string prefix) => zip.Entries.Where(e =>
         {
             string n = e.FullName.Replace('\\', '/');
