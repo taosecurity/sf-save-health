@@ -27,17 +27,36 @@ public sealed class SaveContext
         if (!File.Exists(path)) throw new UserError($"no save file {path}", "check the path; saves end in .sfs");
         if (!Directory.Exists(dataDir)) throw new UserError($"no Data folder {dataDir}", "pass --data <your Starfield\\Data folder>");
         Log.Write($"reading {path} ({new FileInfo(path).Length:N0} bytes)");
-        var (c, g) = SaveFile.Open(path);
+        var (c, g) = Damaged(path, () => SaveFile.Open(path));
         if (!SupportedVersions.Contains((g.EngineVersion, g.SaveVersion)))
             throw new UserError($"{System.IO.Path.GetFileName(path)} has header version {g.EngineVersion}, save version {g.SaveVersion} " +
                                 $"(game {g.CurrentGameVersion}); Save Health supports {string.Join(", ", SupportedVersions.Select(v => $"{v.Header}/{v.Save}"))}",
                 VersionFix(g.SaveVersion));
         Redact.AddPlayer(g.PlayerName);
-        var body = SaveBody.Parse(c.Inner, g);
+        var body = Damaged(path, () => SaveBody.Parse(c.Inner, g));
         foreach (var w in g.Warnings.Concat(body.Warnings)) Log.Write($"parser warning: {w}");
         Log.Write($"parsed: save {g.SaveNumber}, {Redact.Name(g.PlayerName)} level {g.PlayerLevel}, {g.Plugins.Count} plugins, {body.Records.Count} change records");
         return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language) };
     }
+
+    /// <summary>Runs a parser read of the save. Bytes the parser refuses (a header that claims far more data than the
+    /// file holds, a cut-off chunk, a body that doesn't add up) mean the file is not a save or a damaged one, so the
+    /// error names the file and says that, instead of the "in use" advice meant for a file that can't be opened.</summary>
+    static T Damaged<T>(string path, Func<T> read)
+    {
+        try { return read(); }
+        catch (InvalidDataException e)
+        {
+            throw new UserError($"{System.IO.Path.GetFileName(path)}: {e.Message}", DamagedFix(e.Message));
+        }
+    }
+
+    /// <summary>The fix line for a save the parser refused: a save from a newer game keeps the "game updated" wording
+    /// (the save is fine); anything else is not a save or a damaged one.</summary>
+    internal static string DamagedFix(string parserMessage) =>
+        parserMessage.Contains("is newer than this reader")
+            ? VersionFix(byte.MaxValue)
+            : "this file is not a Starfield save, or a damaged one; try another save, or copy it again from the game's Saves folder";
 }
 
 /// <summary>An error the user can fix: says what went wrong and what to do, without a stack trace.</summary>
