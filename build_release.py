@@ -3,7 +3,7 @@
 usage: python -I build_release.py [--tag v0.7.5] [--out dist]
 
 Reads the version from src/SaveHealth.csproj. With --tag, refuses a tag that isn't v<that version>.
-Runs `dotnet publish` (Release, net9.0, framework-dependent) into `publish/`, then writes
+Runs `dotnet publish` (Release, net10.0, framework-dependent) into `publish/`, then writes
 <out>/sf-save-health-<version>.zip and <out>/sf-save-health-<version>.zip.sha256 (LF line endings).
 The zip holds every publish file except .pdb and .xml, plus README.md, AGENTS.md, PRIVACY.md, LICENSE, NOTICE and the
 parser's licence as licenses/sf-save-reader-LICENSE.txt. It refuses a README or AGENTS.md sample whose report banner
@@ -78,7 +78,7 @@ def main():
     if pub.exists():
         shutil.rmtree(pub)
     dotnet = shutil.which("dotnet") or fail("dotnet not found")
-    subprocess.run([dotnet, "publish", str(ROOT / "src" / "SaveHealth.csproj"), "-c", "Release", "-f", "net9.0",
+    subprocess.run([dotnet, "publish", str(ROOT / "src" / "SaveHealth.csproj"), "-c", "Release", "-f", "net10.0",
                     "--self-contained", "false", "-o", str(pub)], check=True)
     if not (pub / "sf-save-health.dll").is_file():
         fail("dotnet publish made no sf-save-health.dll")
