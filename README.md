@@ -73,13 +73,13 @@ The exit code for this save is 0, because it found no problems.
 3. Open the `sf-save-health-<version>` folder inside it in File Explorer, click the address bar at the top, type `cmd` and press Enter. A Command Prompt window opens in that folder, ready for the commands in this README.
 4. Run the first command above.
 
-The zip needs the .NET 9 runtime (or a newer .NET). If the program says .NET is missing, install the ".NET Runtime 9" from [dot.net](https://dotnet.microsoft.com/download/dotnet/9.0). Check the download with its `.sha256` file if you like:
+The zip needs the .NET 10 runtime. If the program says .NET is missing, install the ".NET Runtime 10" from [dot.net](https://dotnet.microsoft.com/download/dotnet/10.0). Check the download with its `.sha256` file if you like:
 
 ```
 certutil -hashfile sf-save-health-<version>.zip SHA256
 ```
 
-**From source (Windows or Linux):** you need Git and the .NET SDK 9 or later. The save parser, [sf-save-reader](https://github.com/taosecurity/sf-save-reader), is a git submodule, so clone with `--recursive`:
+**From source (Windows or Linux):** you need Git and the .NET 10 SDK. The save parser, [sf-save-reader](https://github.com/taosecurity/sf-save-reader), is a git submodule, so clone with `--recursive`:
 
 ```
 git clone --recursive https://github.com/taosecurity/sf-save-health
@@ -106,6 +106,7 @@ The program is then `publish\sf-save-health.exe` on Windows, or `dotnet publish/
 
 - **Steam:** saves are in `%USERPROFILE%\Documents\My Games\Starfield\Saves`. The Data folder is `C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data`, or the same path in the Steam library you installed the game to.
 - **Game Pass / Xbox app:** the game is in `X:\XboxGames\Starfield\Content` (X is the drive you installed to), so the Data folder is `X:\XboxGames\Starfield\Content\Data`. The saves are kept inside the Xbox app's own container files, not as `.sfs` files. Export a save to `.sfs` first, for example with HarukaMa's [starfield-xgp-import](https://github.com/HarukaMa/starfield-xgp-import), then check the exported file.
+- **Where plugins are looked for:** the game's Data folder first, then `%USERPROFILE%\Documents\My Games\Starfield\Data` when that folder exists (the game loads plugins from both; Steam keeps downloaded Creations there). A plugin in either folder counts as installed. There is no option to turn the second folder off. The report's `check --json` field `documentsData` names it, or is `null` when it wasn't used.
 - **Vortex:** Vortex deploys mods into the game's real Data folder, so the automatic `--data` sees your mods. Vortex can also export the load order as a plugins list; you can pass that file to `--plugins`.
 - **Mod Organizer 2:** MO2 keeps mods in its own `mods` folder and shows them in Data only to programs it starts. Add `sf-save-health.exe` as an executable in MO2 (with arguments such as `check "<save>"`) and run it from MO2, so the mods' plugins are seen. Run outside MO2, only the plugins really in Data (the base game and Creations) are seen, and every mod looks "missing".
 - **The load order (Plugins.txt):** the game reads the list of turned-on plugins from `%LOCALAPPDATA%\Starfield\Plugins.txt`. Pass it with `--plugins` to check the save against what the game will actually load.
@@ -278,6 +279,7 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
+- Rule S3 (forms that no longer exist) and the quest names read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and Q1 but its forms are not checked by S3.
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Samurai.esm`) is hidden too. It errs on the side of hiding.
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.

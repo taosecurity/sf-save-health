@@ -13,7 +13,7 @@ Don't use it to edit, clean or repair a save: it never writes to a save.
 ## 2. Prerequisites
 
 1. Windows 10 or 11 for the release zip. Linux works when built from source; there the automatic Data search checks only `~/.steam/steam`, so pass `--data`.
-2. To run the release zip: the .NET 9 runtime or later. To build from source: the .NET SDK 9.0 or later (tested with 10.0.404, building for net9.0) and Git. Check with `dotnet --version`.
+2. To run the release zip: the .NET 10 runtime. To build from source: the .NET 10 SDK (tested with 10.0.404, building for net10.0) and Git. Check with `dotnet --version`.
 3. An installed copy of Starfield (Steam or Game Pass), or its Data folder.
 4. A save written by Starfield 1.16.244 (header version 27, save version 153). Game Pass saves must be exported to `.sfs` first (README, "Where saves and plugins are").
 

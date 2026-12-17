@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8.0 (unreleased)
+
+### What's new
+
+- The tool now runs on .NET 10 (the zip needs the .NET 10 runtime) and uses sf-save-reader 0.4.0 and BuildKit 0.8.0.
+- Plugins are also looked for in `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations, after the game's Data folder. Rules S1, M1, M2 and Q1 and `solo`'s plugin lines count a plugin there as installed. The JSON report has a new field, `documentsData`.
+
+### Fixes
+
+- A save that claims a size far larger than the file (a damaged save) is refused by `check` and `solo` with exit code 3 and a fix line, instead of trying to read it. Every save the parser refuses now gets the damaged-save fix line, not the "it may be in use" advice (a save from a newer game keeps the "game updated" line).
+- A damaged plugin zip or a cut-short plugin now gets an error that names the file and says what to do.
+- The release script refuses an unreleased CHANGELOG heading and checks every version line.
+
+### Behavior change
+
+- A plugin that exists only in `Documents\My Games\Starfield\Data` is now counted as installed, so a save that used to report it missing (S1) no longer does. Rule S3 and quest names still read only `--data` (see Known limits).
+
+### Example
+
+A 100-byte made-up file whose header claims 2 GB of save data:
+
+    > sf-save-health check broken.sfs
+    error: broken.sfs: the container claims 2,000,000,000 bytes of save data from a 100-byte file, more than 8 times its size, the most this reader accepts (real saves unpack to under 3.5 times)
+      fix: this file is not a Starfield save, or a damaged one; try another save, or copy it again from the game's Saves folder
+
+The run ends with exit code 3. The output was checked with the 0.8.0 build.
+
 ## 0.7.5 (2026-12-10)
 
 ### Fixes
