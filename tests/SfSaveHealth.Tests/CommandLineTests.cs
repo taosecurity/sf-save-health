@@ -150,11 +150,11 @@ public class CommandLineTests : IDisposable
     }
 
     [Fact]
-    public void The_usage_lists_each_commands_options_as_0_7_1_did()
+    public void The_usage_lists_each_commands_options_as_the_README_does()
     {
-        Assert.Equal("[--data <Starfield Data folder>] [--plugins <plugins.txt>] [--json] [--limit N] [--lang en] [--redact] [--log <file>] [--verbose]",
+        Assert.Equal("[--data <folder>|auto] [--plugins <plugins.txt>] [--json] [--limit N] [--lang en] [--redact] [--log <file>] [--verbose]",
             CommandLine.UsageOptions("check"));
-        Assert.Equal("[--data <Starfield Data folder>] [--reports <folder>] [--limit N] [--lang en] [--redact] [--log <file>] [--verbose]",
+        Assert.Equal("[--data <folder>|auto] [--reports <folder>] [--limit N] [--lang en] [--redact] [--log <file>] [--verbose]",
             CommandLine.UsageOptions("solo"));
     }
 

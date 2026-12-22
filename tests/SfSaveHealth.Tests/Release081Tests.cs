@@ -155,4 +155,10 @@ public class Release081Tests : IDisposable
         Assert.Contains($"couldn't read the plugin folder {docs}", e.Message);
         Assert.Contains("check that you may read it", e.Fix);
     }
+
+    [Fact]
+    public void The_version_error_says_which_numbers_are_supported()
+    {
+        Assert.Equal("header version 27, save version 153", SaveContext.Supported);
+    }
 }

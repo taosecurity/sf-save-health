@@ -22,7 +22,7 @@ internal sealed class CommandLine(string[] args)
     /// read this one table, so an option can't be known to one and missing from another.</summary>
     public static readonly OptionSpec[] Options =
     [
-        new("--data", "<Starfield Data folder>", Check: true, Solo: true, Example: "auto"),
+        new("--data", "<folder>|auto", Check: true, Solo: true, Example: "auto"),
         new("--plugins", "<plugins.txt>", Check: true, Solo: false, Example: "Plugins.txt"),
         new("--reports", "<folder>", Check: false, Solo: true, Example: "reports"),
         new("--json", null, Check: true, Solo: false),

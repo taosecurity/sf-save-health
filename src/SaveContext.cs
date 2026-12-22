@@ -9,6 +9,9 @@ public sealed class SaveContext
     /// version 153, in every sample so far). Others are refused.</summary>
     public static readonly (uint Header, byte Save)[] SupportedVersions = [(27, 153)];
 
+    /// <summary>The supported versions as the version error names them.</summary>
+    internal static string Supported => string.Join(", or ", SupportedVersions.Select(v => $"header version {v.Header}, save version {v.Save}"));
+
     public required string Path { get; init; }
     public required SfsContainer Container { get; init; }
     public required SaveGame Save { get; init; }
@@ -59,7 +62,7 @@ public sealed class SaveContext
         var (c, g) = Damaged(path, () => SaveFile.Open(path));
         if (!SupportedVersions.Contains((g.EngineVersion, g.SaveVersion)))
             throw new UserError($"{System.IO.Path.GetFileName(path)} has header version {g.EngineVersion}, save version {g.SaveVersion} " +
-                                $"(game {g.CurrentGameVersion}); Save Health supports {string.Join(", ", SupportedVersions.Select(v => $"{v.Header}/{v.Save}"))}",
+                                $"(game {g.CurrentGameVersion}); Save Health supports {Supported}",
                 VersionFix(g.SaveVersion));
         Redact.AddPlayer(g.PlayerName);
         var body = Damaged(path, () => SaveBody.Parse(c.Inner, g));
