@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- sf-save-health: checks a Starfield save against the installed plugins and reports what looks broken.
-       GPL-3.0 (it uses Mutagen 0.55.0 through BuildKit 0.8.0 for the quest checks). Read-only: saves are never written. -->
+       GPL-3.0 (it uses Mutagen 0.55.0 through BuildKit 0.9.1 for the quest checks). Read-only: saves are never written. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -28,7 +28,7 @@
     <InternalsVisibleTo Include="SfSaveHealth.Tests" />
   </ItemGroup>
 
-  <!-- Mutagen.Bethesda.Starfield 0.55.0 comes through BuildKit 0.8.0 (exact pin), as in sfmodcheck. Its GameData opens plugins
+  <!-- Mutagen.Bethesda.Starfield 0.55.0 comes through BuildKit 0.9.1 (exact pin), as in sfmodcheck. Its GameData opens plugins
        with the right light/medium master flags; the quest checks use its link cache. -->
   <PropertyGroup>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
@@ -36,7 +36,7 @@
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Taosecurity.Starfield.BuildKit" Version="[0.8.0]" />
+    <PackageReference Include="Taosecurity.Starfield.BuildKit" Version="[0.9.1]" />
   </ItemGroup>
 
 </Project>

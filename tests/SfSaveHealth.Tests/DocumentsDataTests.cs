@@ -18,7 +18,7 @@ public class DocumentsDataTests : IDisposable
 
     /// <summary>A made-up parsed save listing <paramref name="plugins"/>, checked against <paramref name="data"/> and,
     /// when it exists, <paramref name="docs"/>.</summary>
-    static SaveContext Context(string data, string docs, IEnumerable<string> plugins, IEnumerable<ChangeRecord>? records = null, byte[]? inner = null)
+    internal static SaveContext Context(string data, string docs, IEnumerable<string> plugins, IEnumerable<ChangeRecord>? records = null, byte[]? inner = null)
     {
         var g = new SaveGame();
         foreach (var p in plugins) g.Plugins.Add(new Plugin(p, "full", false, null, null, null, null));
@@ -81,7 +81,7 @@ public class DocumentsDataTests : IDisposable
     }
 
     /// <summary>A running quest's change record: quest flags block only (change flag bit 1), flag 0x1 = running.</summary>
-    static ChangeRecord RunningQuest(int index, string plugin) => new()
+    internal static ChangeRecord RunningQuest(int index, string plugin) => new()
     {
         Index = index, FormType = 8, ChangeFlags = 0x2, HasChangeFlags = true, DataOffset = 4L * index, DataSize = 4,
         Form = new FormRef { FormId = 0x01000800u + (uint)index, Plugin = plugin, LocalId = 0x800u + (uint)index },

@@ -254,8 +254,8 @@
       },
       "Taosecurity.Starfield.BuildKit": {
         "type": "Transitive",
-        "resolved": "0.8.0",
-        "contentHash": "XrGWw0T0w5nT6KbUB1llW/zbS6FbU6uYqgCBrshrHItbxS9bKeFu1RhsjQaqCOJxBOU8hKqr3qOl9YY8aDyRLw==",
+        "resolved": "0.9.1",
+        "contentHash": "WwPSfLIF1eko2l9aOARvmKMi+ZzDZPllDfQ7+fH7xIm1tOxiw9d2JgbH+ylYyB7puB7yFpKnwgxj9QVAlLQ1Hg==",
         "dependencies": {
           "Mutagen.Bethesda.Starfield": "[0.55.0]"
         }
@@ -334,7 +334,7 @@
       "sf-save-health": {
         "type": "Project",
         "dependencies": {
-          "Taosecurity.Starfield.BuildKit": "[0.8.0, 0.8.0]",
+          "Taosecurity.Starfield.BuildKit": "[0.9.1, 0.9.1]",
           "sf-save-reader": "[0.4.0, )"
         }
       },
