@@ -221,4 +221,15 @@ public class Release082Tests : IDisposable
         Assert.Equal(expected, o.FullText.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
         Assert.Equal((0, "Healthy: nothing new to worry about in the after save."), (o.ExitCode, o.Verdict));
     }
+
+    [Fact]
+    public void The_fix_for_a_refused_read_starts_with_the_access_rights_and_for_a_file_in_use_with_the_program()
+    {
+        string refused = IoErrors.Unreadable("the plugin folder", At("Data"), new UnauthorizedAccessException("denied")).Fix;
+        Assert.StartsWith("check that you may read the plugin folder (its access rights)", refused);
+        Assert.Contains("close any program that uses it", refused);
+        string inUse = IoErrors.Unreadable("the plugins file", At("Plugins.txt"), new IOException("in use")).Fix;
+        Assert.StartsWith("if the plugins file is in use by another program", inUse);
+        Assert.Contains("check that you may read it", inUse);
+    }
 }

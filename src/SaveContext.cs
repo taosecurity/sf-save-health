@@ -103,12 +103,15 @@ public sealed class UserError(string message, string fix) : Exception(message)
     public string Fix { get; } = fix;
 }
 
-/// <summary>The error for a file that couldn't be read (in use, no access): it names that file and says what to do.</summary>
+/// <summary>The error for a file or folder that couldn't be read: it names it and says what to do, the likely cause
+/// (no access, or in use) first.</summary>
 public static class IoErrors
 {
     public static UserError Unreadable(string what, string path, Exception e) =>
         new($"couldn't read {what} {path}: {e.Message}",
-            $"if {what} is in use by another program (the game, Vortex, an editor), close it and try again; check that you may read it");
+            e is UnauthorizedAccessException
+                ? $"check that you may read {what} (its access rights); if you may, close any program that uses it (the game, Vortex, an editor) and try again"
+                : $"if {what} is in use by another program (the game, Vortex, an editor), close it and try again; check that you may read it");
 }
 
 /// <summary>A programming slip: the code asked about an option that CommandLine.Options lacks (or read a switch as

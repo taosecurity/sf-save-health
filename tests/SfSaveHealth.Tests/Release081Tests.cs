@@ -172,7 +172,7 @@ public class Release081Tests : IDisposable
         using var _ = new Unlistable(docs);
         var e = Assert.Throws<UserError>(() => Solo.DataMasters(docs));
         Assert.Contains($"couldn't read the plugin folder {docs}", e.Message);
-        Assert.Contains("check that you may read it", e.Fix);
+        Assert.StartsWith("check that you may read the plugin folder", e.Fix);
     }
 
     [Fact]
