@@ -11,9 +11,10 @@
 
 - A good plugin with a very large header list was wrongly called damaged: `check` and `solo` stopped with exit code 3 and told you to reinstall the mod. It is now read like any other.
 - `--redact` now also hides names and paths in the warnings the plugin reader prints itself.
+- `--redact` now also hides the character's name in the error and the log for a save it refuses because an older game version made it. The name stayed visible when it was part of the save's file name or folder.
 - When `solo` can't list a plugin folder, the error names that folder instead of saying it couldn't read a save.
 - The error for an unsupported save version now says which versions are supported as "header version 27, save version 153".
-- PRIVACY.md now says that the quest checks also read the plugins in `Documents\My Games\Starfield\Data`. It said the tool only looks at which plugins are there. README.md and AGENTS.md no longer say that the tool checks against one Data folder. PRIVACY.md and AGENTS.md now name the temporary copies of string tables it can make on Linux. The tool itself didn't change here.
+- PRIVACY.md now says that the quest checks also read the plugins in `Documents\My Games\Starfield\Data`. It said the tool only looks at which plugins are there. README.md and AGENTS.md no longer say that the tool checks against one Data folder. PRIVACY.md and AGENTS.md now name the temporary copies of string tables it can make on Linux. README.md and AGENTS.md now say that on Linux the `Documents` folder inside the Proton prefix is not searched, README.md and PRIVACY.md say when `--redact` can't know the character's name, and README.md has a correct example of a plugin name that `--redact` changes. The tool itself didn't change here.
 
 ### Example
 

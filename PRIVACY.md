@@ -45,7 +45,8 @@ quests and the folders it used. They can also include your Windows user name and
 `--redact` hides the character's name (in the text and as the hex code in a save's file name), your profile folder,
 your Windows user name and your computer name in everything the tool writes: the reports, the JSON, the saved `solo`
 report, the errors and the log. Plugin names, form IDs, quest names and locations stay, because they are what a report
-is for.
+is for. The character's name is read from the save, so when a save can't be read (damaged, or made by a newer game
+version), a character name in its file name or folder stays visible.
 
 ## Personal data
 

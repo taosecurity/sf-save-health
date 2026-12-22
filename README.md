@@ -110,7 +110,7 @@ The program is then `publish\sf-save-health.exe` on Windows, or `dotnet publish/
 - **Vortex:** Vortex deploys mods into the game's real Data folder, so the automatic `--data` sees your mods. Vortex can also export the load order as a plugins list; you can pass that file to `--plugins`.
 - **Mod Organizer 2:** MO2 keeps mods in its own `mods` folder and shows them in Data only to programs it starts. Add `sf-save-health.exe` as an executable in MO2 (with arguments such as `check "<save>"`) and run it from MO2, so the mods' plugins are seen. Run outside MO2, only the plugins really in Data (the base game and Creations) are seen, and every mod looks "missing".
 - **The load order (Plugins.txt):** the game reads the list of turned-on plugins from `%LOCALAPPDATA%\Starfield\Plugins.txt`. Pass it with `--plugins` to check the save against what the game will actually load.
-- **Linux (Steam with Proton):** the automatic search looks only in `~/.steam/steam/steamapps/common/Starfield/Data`; for any other library pass `--data`. The saves and Plugins.txt are inside the Proton prefix: `~/.steam/steam/steamapps/compatdata/1716740/pfx/drive_c/users/steamuser/Documents/My Games/Starfield/Saves` and `.../pfx/drive_c/users/steamuser/AppData/Local/Starfield/Plugins.txt`.
+- **Linux (Steam with Proton):** the automatic search looks only in `~/.steam/steam/steamapps/common/Starfield/Data`; for any other library pass `--data`. The saves and Plugins.txt are inside the Proton prefix: `~/.steam/steam/steamapps/compatdata/1716740/pfx/drive_c/users/steamuser/Documents/My Games/Starfield/Saves` and `.../pfx/drive_c/users/steamuser/AppData/Local/Starfield/Plugins.txt`. The second plugin folder (above) is looked for in your Linux user's own `Documents` folder, not inside the prefix, so Creations that are only in the prefix's `Documents/My Games/Starfield/Data` are reported as missing plugins.
 
 ## Commands
 
@@ -280,7 +280,8 @@ Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
 - Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them.
-- `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Samurai.esm`) is hidden too. It errs on the side of hiding.
+- `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Sam-Armor.esm`) loses that word too. It errs on the side of hiding.
+- `--redact` learns the character's name from the save. When the save can't be read (damaged, or made by a newer game version), a character name in its file name or folder stays visible, so read the output before you share it.
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.
 - When no quest stage is done, the reader reports no current stage ("stage -"); whether the game itself calls that 0 is not proven.
