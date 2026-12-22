@@ -55,9 +55,12 @@ name of one or two letters, and so are the names in a folder whose name starts w
 
 These are the known cases where a name stays visible. Read the output before you share it.
 
-- The character's name, when the save wasn't read (damaged, made by a newer game version, or not reached because `solo`
-  stopped at an earlier save), or when it is written with other capitals.
+- The character's name, when the save wasn't read (damaged, made by a newer game version, or not reached because the run
+  stopped first: a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or
+  an earlier save that `solo` couldn't read), or when it is written with other capitals.
 - A character, user or computer name that touches a letter or a digit.
+- The start of a name in a path you give in Windows' short form, where a long name is cut (`C:\Users\SAMKES~1`).
+  `%TEMP%` can hold such a path. Give the long path instead.
 - Outside the paths of the run, a name that an underscore touches.
 - A character name of one or two letters: outside the paths of the run it is hidden only where the tool prints it as the
   name. In a path, it also stays next to an underscore in a save name the game wrote, and in a relative path that is only
