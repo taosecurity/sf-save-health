@@ -213,16 +213,23 @@ public static class Solo
 
     /// <summary>The .esm file names in a Data folder, with the extension matched in any case: on Linux and Proton the
     /// file system is case-sensitive, and a file may be called Name.ESM. The other options are those of the plain
-    /// two-argument EnumerateFiles, so the list on Windows doesn't change.</summary>
-    internal static List<string> DataMasters(string dataDir) =>
-        Directory.EnumerateFiles(dataDir, "*.esm", new EnumerationOptions
+    /// two-argument EnumerateFiles, so the list on Windows doesn't change. A folder that can't be listed is named.</summary>
+    internal static List<string> DataMasters(string dataDir)
+    {
+        try
         {
-            MatchCasing = MatchCasing.CaseInsensitive,
-            MatchType = MatchType.Win32,
-            AttributesToSkip = 0,
-            IgnoreInaccessible = false,
-            RecurseSubdirectories = false,
-        }).Select(Path.GetFileName).OfType<string>().ToList();
+            return Directory.EnumerateFiles(dataDir, "*.esm", new EnumerationOptions
+            {
+                MatchCasing = MatchCasing.CaseInsensitive,
+                MatchType = MatchType.Win32,
+                AttributesToSkip = 0,
+                IgnoreInaccessible = false,
+                RecurseSubdirectories = false,
+            }).Select(Path.GetFileName).OfType<string>().ToList();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        { throw IoErrors.Unreadable("the plugin folder", dataDir, e); }
+    }
 
     /// <summary>The after save's findings that are new, or whose count grew since the before save (with the old count).
     /// B1 (objects created during play) counts as new only when its level rises (Note to Warning): the count grows in

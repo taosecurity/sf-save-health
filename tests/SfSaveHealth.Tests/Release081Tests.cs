@@ -143,4 +143,16 @@ public class Release081Tests : IDisposable
         var s3 = Structure.Run(ctx, 10).Single(r => r.Rule == "S3");
         Assert.Equal(1, Assert.Single(s3.Findings).Count);
     }
+
+    [Fact]
+    public void Solo_names_a_plugin_folder_it_cannot_list()
+    {
+        using var d = new TempDir();
+        string docs = Path.Combine(d.Path, "Documents");
+        Directory.CreateDirectory(docs);
+        using var _ = new Unlistable(docs);
+        var e = Assert.Throws<UserError>(() => Solo.DataMasters(docs));
+        Assert.Contains($"couldn't read the plugin folder {docs}", e.Message);
+        Assert.Contains("check that you may read it", e.Fix);
+    }
 }
