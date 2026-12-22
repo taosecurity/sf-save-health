@@ -88,7 +88,7 @@ try
             if (cl.Option("--plugins") is { } pl) results.AddRange(ModList.Run(ctx, PluginList.Read(pl)));
             results.AddRange(QuestRules.Run(ctx, limit));
             results.AddRange(Bloat.Run(ctx, limit));
-            Output.WriteReport(Redact.Apply(cl.Has("--json") ? Report.Json(ctx, results) + "\n" : Report.Text(ctx, results)));
+            Output.WriteReport(cl.Has("--json") ? Report.Json(ctx, results) + "\n" : Redact.Apply(Report.Text(ctx, results)));
             int code = Report.ExitCode(results);
             Log.Write($"done: {Report.Verdict(results)} exit {code}");
             return code;

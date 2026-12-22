@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 namespace SaveHealth;
@@ -125,6 +126,18 @@ public static class Redact
         return SaveNameHex.Replace(text, "<name>");
     }
 
+    /// <summary>Writes each string of the JSON report with redaction applied before it is escaped. In the finished JSON a code
+    /// such as \n or \u00E9 looks like letters beside a name.</summary>
+    public sealed class JsonStrings : JsonConverter<string>
+    {
+        public override string? Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) => reader.GetString();
+        public override void Write(Utf8JsonWriter writer, string value, JsonSerializerOptions options) => writer.WriteStringValue(Apply(value));
+    }
+
+    /// <summary>The finished JSON report with the &lt; and &gt; of the placeholders written as such, so they can be searched for.</summary>
+    public static string JsonPlaceholders(string json) =>
+        on ? Regex.Replace(json, @"\\u003C(player|name|user|computer)\\u003E", "<$1>", RegexOptions.CultureInvariant) : json;
+
     static List<(Regex, string, bool)> PathRules()
     {
         const string NoWordBefore = @"(?<![\p{L}\p{N}_])", End = @"(?![\p{L}\p{N}_]|(?i:\.es[mpl]))";
@@ -199,9 +212,8 @@ public static class Redact
         if (string.IsNullOrWhiteSpace(word) || word.Length < 2) return;
         AddPathWord(word, with, caseOption);
         // As written, and as the JSON report writes it (System.Text.Json escapes non-ASCII and characters such as ' as \uXXXX).
-        // Such an escape ends in a digit or a letter, but the name after it (Rick\u002BSam.esm) still starts a word.
         foreach (var form in new[] { word, Json(word) }.Distinct())
-            AddRule(word, new Regex(@"(?:(?<![\p{L}\p{N}_])|(?<=\\u[0-9A-F]{4}))" + Regex.Escape(form) + @"(?![\p{L}\p{N}_])", caseOption | RegexOptions.CultureInvariant), with);
+            AddRule(word, new Regex(@"(?<![\p{L}\p{N}_])" + Regex.Escape(form) + @"(?![\p{L}\p{N}_])", caseOption | RegexOptions.CultureInvariant), with);
     }
 
     static void AddPathWord(string word, string with, RegexOptions caseOption)

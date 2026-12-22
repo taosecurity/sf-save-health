@@ -57,7 +57,8 @@ public static class Report
         return ctx.Game.Warnings.Except(names).ToList();
     }
 
-    public static string Json(SaveContext ctx, List<RuleResult> results) => JsonSerializer.Serialize(new
+    /// <summary>The report as JSON, with redaction already applied (<see cref="Redact.JsonStrings"/>).</summary>
+    public static string Json(SaveContext ctx, List<RuleResult> results) => Redact.JsonPlaceholders(JsonSerializer.Serialize(new
     {
         schema = "savehealth-report/1",
         version = typeof(Report).Assembly.GetName().Version?.ToString(3),
@@ -68,5 +69,5 @@ public static class Report
         exitCode = ExitCode(results),
         rules = results,
         pluginWarnings = PluginWarnings(ctx),
-    }, new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter() } });
+    }, new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter(), new Redact.JsonStrings() } }));
 }

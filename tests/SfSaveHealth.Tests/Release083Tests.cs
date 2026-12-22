@@ -8,7 +8,7 @@ using Xunit;
 
 namespace SfSaveHealth.Tests;
 
-/// <summary>0.8.3: two faults of --redact. Made-up plugins and saves only. The Windows user name is this PC's own,
+/// <summary>0.8.3: the faults of --redact that it fixes. Made-up plugins and saves only. The Windows user name is this PC's own,
 /// because that is the one the tool hides.</summary>
 public class Release083Tests : IDisposable
 {
@@ -132,23 +132,31 @@ public class Release083Tests : IDisposable
         finally { Environment.SetEnvironmentVariable("HOME", old); }
     }
 
-    /// <summary>The JSON report writes + & ' and others as \uXXXX, which ends in a digit or a letter. A name right after one is
-    /// hidden there as it is in the text report.</summary>
+    /// <summary>check --json --redact hides the same as the text report. JSON writes + ' line breaks and letters such as \u00e9 as codes,
+    /// which must neither keep a name from being seen nor make a part of a word look like a name; a character called like a
+    /// field (Title) must not rename it. Runs the whole program on a made-up save that lists a missing plugin.</summary>
     [Theory]
-    [InlineData("Rick+{0}.esm")]
-    [InlineData("Rick&{0}.esm")]
-    [InlineData("the plugin '{0}'")]
-    [InlineData("the quest \u201C{0}\u201D")]
-    public void Redact_hides_a_name_after_a_character_that_json_escapes(string form)
+    [InlineData("Kestrel", "Rick+Kestrel.esm", "Rick+<player>.esm")]
+    [InlineData("Kestrel", "the 'Kestrel' \u201CKestrel\u201D.esm", "the '<player>' \u201C<player>\u201D.esm")]
+    [InlineData("Kestrel", "Ship pack\nKestrel", "Ship pack\n<player>")]
+    [InlineData("Kestrel", "Ship pack\tKestrel", "Ship pack\t<player>")]
+    [InlineData("Kestrel", "Caf\u00e9Kestrel.esm", "Caf\u00e9Kestrel.esm")]
+    [InlineData("\u0432\u0430\u043d", "\u0414\u0438\u0432\u0430\u043d.esm", "\u0414\u0438\u0432\u0430\u043d.esm")]
+    [InlineData("Caf", "Caf\u00e9.esm", "Caf\u00e9.esm")]
+    [InlineData("Title", "MadeUpGone.esm", "MadeUpGone.esm")]
+    public void Json_redact_hides_the_same_names_as_the_text_report(string player, string plugin, string shown)
     {
-        Redact.Enable("check");
-        Redact.AddPlayer("Kestrel");
-        foreach (var (name, hidden) in new[] { (User, "<user>"), ("Kestrel", "<player>") })
-        {
-            string text = string.Format(form, name), wanted = string.Format(form, hidden);
-            Assert.Equal(wanted, Redact.Apply(text));
-            Assert.Equal(wanted, JsonSerializer.Deserialize<string>(Redact.Apply(JsonSerializer.Serialize(text))));
-        }
+        using var d = new TempDir();
+        string data = Directory.CreateDirectory(Path.Combine(d.Path, "Data")).FullName, save = d.File("x.sfs", Save(player, 1, plugin));
+        new StarfieldMod(ModKey.FromFileName("Starfield.esm"), StarfieldRelease.Starfield).WriteToBinary(Path.Combine(data, "Starfield.esm"));
+        Assert.Contains($"full plugin missing: {shown}", Run("check", save, "--data", data, "--redact"));
+        string json = Run("check", save, "--data", data, "--redact", "--json");
+        var titles = JsonDocument.Parse(json).RootElement.GetProperty("rules").EnumerateArray()
+            .SelectMany(r => r.GetProperty("Findings").EnumerateArray()).Select(f => f.GetProperty("Title").GetString());
+        Assert.Contains($"full plugin missing: {shown}", titles);
+        Assert.Equal(shown.Contains("<player>"), json.Contains("<player>"));   // the placeholder is not written as a code
+        // --redact keeps the layout: the same number of lines as without it.
+        Assert.Equal(Run("check", save, "--data", data, "--json").Split('\n').Length, json.Split('\n').Length);
     }
 
     /// <summary>Only a character's name of one or two letters stays next to an underscore in a save name the game wrote. The
@@ -170,9 +178,9 @@ public class Release083Tests : IDisposable
     }
 
     /// <summary>A made-up save that the whole program can read. <paramref name="step"/> makes two saves differ.</summary>
-    static byte[] Save(string player, int step)
+    static byte[] Save(string player, int step, params string[] more)
     {
-        byte[] inner = new FakeSave { Player = player, Full = ["Starfield.esm"], Light = [], Medium = [], Experience = step }.Build();
+        byte[] inner = new FakeSave { Player = player, Full = ["Starfield.esm", .. more], Light = [], Medium = [], Experience = step }.Build();
         byte[] outer = [.. "BCPS"u8, .. BitConverter.GetBytes(1u), .. BitConverter.GetBytes(0x48L), .. new byte[8], .. BitConverter.GetBytes(0x100L),
             .. BitConverter.GetBytes((long)inner.Length), .. new byte[8], .. BitConverter.GetBytes(0x40000u), .. new byte[4], .. BitConverter.GetBytes(16u),
             .. new byte[8], .. "ZIP "u8, .. BitConverter.GetBytes(inner.Length)];
@@ -190,7 +198,7 @@ public class Release083Tests : IDisposable
         try
         {
             object? code = typeof(Redact).Assembly.EntryPoint!.Invoke(null, [args]);
-            Assert.True(code is 0 or 1, $"exit {code}: {text}");
+            Assert.True(code is 0 or 1 or 2, $"exit {code}: {text}");
         }
         finally { Console.SetOut(output); Console.SetError(error); }
         return text.ToString();
