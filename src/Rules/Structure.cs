@@ -64,6 +64,18 @@ public static class Structure
         // Engine forms (low IDs such as 3A6) exist in the game itself, not in Starfield.esm (seen in the ships work).
         var engine = gone.Where(u => u.Form.Plugin.Equals("Starfield.esm", StringComparison.OrdinalIgnoreCase) && u.Form.LocalId < 0x800).ToList();
         gone = gone.Except(engine).ToList();
+        // A plugin with a master the reader can't see in the --data folder (a Creation that is only in the Documents folder,
+        // say): the reader counts that master as a full plugin (its warning says so), so when it is a light or medium one,
+        // it takes the plugin's own forms for a master's. Such a plugin's forms can't be called gone.
+        var notChecked = new List<string>();
+        foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            const string Tail = "; counted as a full plugin";
+            if (game.Warnings.FirstOrDefault(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase) && w.EndsWith(Tail)) is not { } why) continue;
+            notChecked.Add($"not checked: {grp.Key}, {grp.Select(u => u.Form.FormId).Distinct().Count():N0} form(s) not found ({why[(grp.Key.Length + 2)..^Tail.Length]})");
+            Log.Write($"S3 {notChecked[^1]}");
+            gone = gone.Except(grp).ToList();
+        }
         var findings = new List<Finding>();
         foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).OrderByDescending(x => x.Count()))
         {
@@ -81,6 +93,7 @@ public static class Structure
         var summary = new List<string> { $"{total:N0} distinct ({gone.Count(u => !u.IsReference):N0} change records, {gone.Count(u => u.IsReference):N0} references)" };
         if (engine.Count > 0)
             summary.Add($"not counted: {engine.Select(u => u.Form.FormId).Distinct().Count()} engine form(s) below Starfield.esm:800, which live in the game itself");
+        summary.AddRange(notChecked);
         return new RuleResult("S3", "Forms not found in their plugin", findings, summary);
     }
 
