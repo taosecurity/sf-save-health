@@ -60,11 +60,12 @@ public sealed class SaveContext
         if (!Directory.Exists(dataDir)) throw new UserError($"no Data folder {dataDir}", "pass --data <your Starfield\\Data folder>");
         Log.Write($"reading {path} ({new FileInfo(path).Length:N0} bytes)");
         var (c, g) = Damaged(path, () => SaveFile.Open(path));
+        // Before the version check, so --redact also hides the name in that error and in the log.
+        Redact.AddPlayer(g.PlayerName);
         if (!SupportedVersions.Contains((g.EngineVersion, g.SaveVersion)))
             throw new UserError($"{System.IO.Path.GetFileName(path)} has header version {g.EngineVersion}, save version {g.SaveVersion} " +
                                 $"(game {g.CurrentGameVersion}); Save Health supports {Supported}",
                 VersionFix(g.SaveVersion));
-        Redact.AddPlayer(g.PlayerName);
         var body = Damaged(path, () => SaveBody.Parse(c.Inner, g));
         foreach (var w in g.Warnings.Concat(body.Warnings)) Log.Write($"parser warning: {w}");
         Log.Write($"parsed: save {g.SaveNumber}, {Redact.Name(g.PlayerName)} level {g.PlayerLevel}, {g.Plugins.Count} plugins, {body.Records.Count} change records");

@@ -180,4 +180,38 @@ public class Release081Tests : IDisposable
     {
         Assert.Equal("header version 27, save version 153", SaveContext.Supported);
     }
+
+    /// <summary>A made-up save file: the container with one stored chunk that holds only the save's header and an empty
+    /// plugin list, which is all that is read before a save's version is refused.</summary>
+    static byte[] HeaderOnlySave(byte saveVersion, string player)
+    {
+        static byte[] Str(string s) => [.. BitConverter.GetBytes((ushort)s.Length), .. System.Text.Encoding.ASCII.GetBytes(s)];
+        byte[] header = [.. BitConverter.GetBytes(27u), saveVersion, .. BitConverter.GetBytes(7u), .. Str(player), .. BitConverter.GetBytes(3u),
+            .. Str("Nowhere"), .. Str("0d.1h.2m.0 days.1 hours.2 minutes"), .. Str("Human"), 1, 0,
+            .. BitConverter.GetBytes(10f), .. BitConverter.GetBytes(100f), .. BitConverter.GetBytes(0x01DB000000000000)];
+        byte[] inner = [.. "SFS_SAVEGAME"u8, .. BitConverter.GetBytes(header.Length), .. header,
+            saveVersion, .. Str("9.9.9.0"), .. Str("9.9.9.0"), .. new byte[128]];
+        byte[] outer = [.. "BCPS"u8, .. BitConverter.GetBytes(1u), .. BitConverter.GetBytes(0x48L), .. new byte[8], .. BitConverter.GetBytes(0x100L),
+            .. BitConverter.GetBytes((long)inner.Length), .. new byte[8], .. BitConverter.GetBytes(0x40000u), .. new byte[4], .. BitConverter.GetBytes(16u),
+            .. new byte[8], .. "ZIP "u8, .. BitConverter.GetBytes(inner.Length)];
+        return [.. outer, .. new byte[0x100 - outer.Length], .. inner, .. new byte[15 - (inner.Length + 15) % 16]];
+    }
+
+    [Fact]
+    public void Redact_hides_the_character_name_of_a_save_refused_for_its_version()
+    {
+        using var d = new TempDir();
+        string save = d.File("Kestrel old.sfs", HeaderOnlySave(152, "Kestrel")), log = Path.Combine(d.Path, "x.log");
+        Redact.Enable();
+        Log.Open(log, toConsole: false);
+
+        var e = Assert.Throws<UserError>(() => SaveContext.Open(save, d.Path, "en"));
+        Log.Close();
+
+        Assert.Contains("save version 152", e.Message);   // refused for its version, not as a damaged file
+        Assert.Equal("<player> old.sfs", Redact.Apply(e.Message).Split(" has ")[0]);
+        string text = File.ReadAllText(log);
+        Assert.Contains("reading ", text);
+        Assert.DoesNotContain("Kestrel", text);
+    }
 }
