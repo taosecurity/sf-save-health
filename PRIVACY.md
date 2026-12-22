@@ -57,7 +57,8 @@ These are the known cases where a name stays visible. Read the output before you
 
 - The character's name, when the save wasn't read (damaged, made by a newer game version, or not reached because the run
   stopped first: a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or
-  an earlier save that `solo` couldn't read), or when it is written with other capitals.
+  an earlier save that `solo` couldn't read), or when it is written with other capitals. The JSON report's `Key` writes
+  plugin names in lower case, so the name in a plugin name stays there.
 - A character, user or computer name that touches a letter or a digit.
 - The rest of a folder name that starts with your profile folder's name and goes on with a letter or a digit
   (`C:\Users\samantha` shows as `%USERPROFILE%antha` for the profile `C:\Users\sam`).

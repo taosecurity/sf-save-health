@@ -289,7 +289,7 @@ Small things that are known and left as they are for now:
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Sam-Armor.esm`) loses that word too. It errs on the side of hiding.
 - `--redact` can miss a name. Read the output before you share it. These are the known cases:
   - The character's name is read from the save, so it stays visible (in the save's file name or folder, for example) when the save wasn't read: damaged, made by a newer game version, or not reached because the run stopped first (a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or an earlier save that `solo` couldn't read).
-  - The character's name written with other capitals (`KESTREL.sfs` for Kestrel).
+  - The character's name written with other capitals (`KESTREL.sfs` for Kestrel). The JSON report's `Key` writes plugin names in lower case, so a plugin `Kestrel Armor.esm` that is named there shows as `kestrel armor.esm`.
   - A character, user or computer name that touches a letter or a digit (`MyKestrel.sfs`, `sam2`).
   - The rest of a folder name that starts with your profile folder's name and goes on with a letter or a digit. For the profile `C:\Users\sam`, another account's folder `C:\Users\samantha` shows as `%USERPROFILE%antha`, which is not a folder in your profile.
   - A path you give in Windows' short form, where a long name is cut (`C:\Users\SAMKES~1`): the start of the name stays. `%TEMP%` can hold such a path. Give the long path instead.
