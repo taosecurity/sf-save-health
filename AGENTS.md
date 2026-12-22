@@ -13,7 +13,7 @@ Don't use it to edit, clean or repair a save: it never writes to a save.
 ## 2. Prerequisites
 
 1. Windows 10 or 11 for the release zip. Linux works when built from source; there the automatic Data search checks only `~/.steam/steam`, so pass `--data`.
-2. To run the release zip: the .NET 10 runtime. To build from source: the .NET 10 SDK (tested with 10.0.404, building for net10.0) and Git. Check with `dotnet --version`.
+2. To run the release zip: the .NET 10 runtime. To build from source: the .NET 10 SDK (tested with 10.0.405, building for net10.0) and Git. Check with `dotnet --version`.
 3. An installed copy of Starfield (Steam or Game Pass), or its Data folder.
 4. A save written by Starfield 1.16.244 (header version 27, save version 153). Game Pass saves must be exported to `.sfs` first (README, "Where saves and plugins are").
 
@@ -45,7 +45,7 @@ To type plain `sf-save-health` instead, add the folder to PATH for the current w
 sf-save-health --help
 ```
 
-Expected: the usage text on stderr, starting `usage: sf-save-health check <save.sfs>`, and exit code 0 (since 0.7.4; 0.7.3 and older exit 3 here). To read only the version, run `sf-save-health --version`: it prints `sf-save-health 0.8.0` on stdout and exits 0. The version is also in the first line of every report, for example `sf-save-health 0.8.0: Save3_....sfs`.
+Expected: the usage text on stderr, starting `usage: sf-save-health check <save.sfs>`, and exit code 0 (since 0.7.4; 0.7.3 and older exit 3 here). To read only the version, run `sf-save-health --version`: it prints `sf-save-health 0.8.1` on stdout and exits 0. The version is also in the first line of every report, for example `sf-save-health 0.8.1: Save3_....sfs`.
 
 To run the unit tests from a source clone (made-up files only, no game or saves needed): `dotnet test tests/SfSaveHealth.Tests -c Release` (expect all tests passed).
 

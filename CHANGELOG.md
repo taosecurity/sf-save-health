@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.8.1 (unreleased)
+
+### What's new
+
+- It now uses BuildKit 0.9.1 to read plugins.
+- The usage text (`--help`) shows `--data <folder>|auto`, as the README does.
+
+### Fixes
+
+- A good plugin with a very large header list was wrongly called damaged: `check` and `solo` stopped with exit code 3 and told you to reinstall the mod. It is now read like any other.
+- `--redact` now also hides names and paths in the warnings the plugin reader prints itself.
+- When `solo` can't list a plugin folder, the error names that folder instead of saying it couldn't read a save.
+- The error for an unsupported save version now says which versions are supported as "header version 27, save version 153".
+
+### Example
+
+A made-up save that lists one made-up plugin, `MadeUpCity.esm`, whose header holds a list of 80,000 bytes. 0.8.0 said:
+
+    > sf-save-health check Save1_MadeUp.sfs --data Data
+    error: couldn't read the plugin MadeUpCity.esm: Data\MadeUpCity.esm is damaged: its header can't be read (The output char buffer is too small to contain the decoded characters, encoding codepage '65001' and fallback 'System.Text.DecoderReplacementFallback'. (Parameter 'chars'))
+      fix: MadeUpCity.esm may be cut short or damaged (an interrupted download or install); reinstall that mod, then run again
+
+0.8.1 reads it and ends:
+
+    Healthy: no problems found.
+    Not checked yet: Papyrus script data (orphaned scripts, stuck stacks).
+
+The exit code is 0, where 0.8.0 exited with 3. Both outputs come from runs of the two builds on the same files.
+
 ## 0.8.0 (2026-12-17)
 
 ### What's new
