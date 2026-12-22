@@ -82,7 +82,7 @@ public static class QuestRules
         using var kit = new Kit(game.DataDir, ctx.Documents is { } docs ? [docs.DataDir] : null);
         var installed = g.Plugins.Where(p => ctx.HasPlugin(p.Name)).ToList();
         foreach (var p in installed)
-            if (OpenPlugin(kit.TryOpen, p.Name) is null) Log.Write($"quests: {p.Name} (or one of its masters) could not be opened with Mutagen");
+            if (Redact.Stderr(() => OpenPlugin(kit.TryOpen, p.Name)) is null) Log.Write($"quests: {p.Name} (or one of its masters) could not be opened with Mutagen");
         Log.Write($"quests: Mutagen load order {string.Join(", ", kit.LoadOrder.Select(m => m.ModKey.FileName.String))}");
         var cache = kit.LinkCache;
         var opened = kit.LoadOrder.Select(m => m.ModKey.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);

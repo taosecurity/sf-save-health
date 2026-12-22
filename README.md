@@ -280,7 +280,6 @@ Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
 - Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them.
-- With `--redact`, a rare warning from the plugin reader on stderr (`BuildKit: <folder>: ...`, for a plugin folder it can't list, or on Linux two plugin files whose names differ only in case) still shows the folder, which can hold your user name. Read stderr before you share it.
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Samurai.esm`) is hidden too. It errs on the side of hiding.
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.

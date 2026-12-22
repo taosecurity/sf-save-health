@@ -75,6 +75,22 @@ public static class Redact
         return SaveNameHex.Replace(text, "<name>");
     }
 
+    /// <summary>Runs <paramref name="read"/>. With --redact, what it writes to stderr by itself (BuildKit prints its folder
+    /// warnings there) is held back and then written with redaction applied. For code that doesn't use Log or Apply.</summary>
+    public static T Stderr<T>(Func<T> read)
+    {
+        if (!on) return read();
+        var real = Console.Error;
+        var held = new StringWriter();
+        Console.SetError(held);
+        try { return read(); }
+        finally
+        {
+            Console.SetError(real);
+            Output.BestEffort(() => real.Write(Apply(held.ToString())));
+        }
+    }
+
     /// <summary>A file name with redaction applied and the &lt;&gt; of the placeholders made safe for every file system.</summary>
     public static string FileName(string name)
     {

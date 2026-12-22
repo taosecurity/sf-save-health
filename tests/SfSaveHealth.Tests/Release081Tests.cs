@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Mutagen.Bethesda;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Starfield;
@@ -8,26 +11,68 @@ using Xunit;
 namespace SfSaveHealth.Tests;
 
 /// <summary>0.8.1: a good plugin whose header holds a list over 65,535 bytes (its real size is in an XXXX field) is
-/// read like any other, not called damaged. Made-up plugin and save only.</summary>
+/// read like any other, not called damaged; and the leftovers of the 0.8.0 reviews. Made-up plugins and saves only.</summary>
 public class Release081Tests : IDisposable
 {
     public Release081Tests() => Redact.Reset();
     public void Dispose() { Log.Close(); Redact.Reset(); }
 
-    /// <summary>Adds an ONAM list of <paramref name="count"/> FormIDs to the end of the plugin's TES4 header, stored as
-    /// the Creation Kit stores a field over 65,535 bytes: XXXX holds the real size and ONAM's own size says 0.</summary>
-    static void AddBigHeaderList(string plugin, int count)
+    /// <summary>Adds <paramref name="field"/> to the end of the plugin's TES4 header.</summary>
+    static void AddHeaderField(string plugin, byte[] field)
     {
         const int HeaderStart = 24;   // the record header: type, size, flags, form ID, version control, form version
         byte[] bytes = File.ReadAllBytes(plugin);
         int size = BitConverter.ToInt32(bytes, 4);
-        // The low bytes take every value, as in a real list, so read as text they are not valid characters.
-        byte[] list = Enumerable.Range(0, count).SelectMany(i => BitConverter.GetBytes(0x800u + (uint)i * 7)).ToArray();
-        Assert.True(list.Length > ushort.MaxValue);
-        byte[] field = [.. "XXXX"u8, 4, 0, .. BitConverter.GetBytes(list.Length), .. "ONAM"u8, 0, 0, .. list];
         BitConverter.GetBytes(size + field.Length).CopyTo(bytes, 4);
         int end = HeaderStart + size;
         File.WriteAllBytes(plugin, [.. bytes[..end], .. field, .. bytes[end..]]);
+    }
+
+    /// <summary>Adds an ONAM list of <paramref name="count"/> FormIDs to the end of the plugin's TES4 header, stored as
+    /// the Creation Kit stores a field over 65,535 bytes: XXXX holds the real size and ONAM's own size says 0.</summary>
+    static void AddBigHeaderList(string plugin, int count)
+    {
+        // The low bytes take every value, as in a real list, so read as text they are not valid characters.
+        byte[] list = Enumerable.Range(0, count).SelectMany(i => BitConverter.GetBytes(0x800u + (uint)i * 7)).ToArray();
+        Assert.True(list.Length > ushort.MaxValue);
+        AddHeaderField(plugin, [.. "XXXX"u8, 4, 0, .. BitConverter.GetBytes(list.Length), .. "ONAM"u8, 0, 0, .. list]);
+    }
+
+    /// <summary>A made-up plugin in <paramref name="folder"/> with one quest per form ID, each with this EditorID and its number.</summary>
+    static void QuestPlugin(string folder, string name, string editorId, params uint[] ids)
+    {
+        var mod = new StarfieldMod(ModKey.FromFileName(name), StarfieldRelease.Starfield);
+        foreach (uint id in ids) mod.Quests.Add(new Quest(new FormKey(mod.ModKey, id), StarfieldRelease.Starfield) { EditorID = $"{editorId}{id:X}" });
+        mod.WriteToBinary(Path.Combine(folder, name));
+    }
+
+    /// <summary>Takes away the right to list a folder until disposed; opening a file in it by name still works.</summary>
+    sealed class Unlistable : IDisposable
+    {
+        readonly string folder;
+
+        public Unlistable(string folder)
+        {
+            this.folder = folder;
+            if (OperatingSystem.IsWindows()) Deny(AccessControlModification.Add);
+            else File.SetUnixFileMode(folder, UnixFileMode.UserExecute);
+            Assert.Throws<UnauthorizedAccessException>(() => Directory.GetFiles(folder));
+        }
+
+        public void Dispose()
+        {
+            if (OperatingSystem.IsWindows()) Deny(AccessControlModification.Remove);
+            else File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        [SupportedOSPlatform("windows")]
+        void Deny(AccessControlModification change)
+        {
+            var dir = new DirectoryInfo(folder);
+            var acl = dir.GetAccessControl();
+            acl.ModifyAccessRule(change, new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny), out _);
+            dir.SetAccessControl(acl);
+        }
     }
 
     [Fact]
@@ -46,5 +91,35 @@ public class Release081Tests : IDisposable
 
         Assert.Empty(q1.Findings);
         Assert.Contains(q1.Summary, l => l.Contains("1 compared with their plugin versions"));   // read, not skipped
+    }
+
+    [Fact]
+    public void Redact_hides_names_in_the_plugin_readers_own_warning_too()
+    {
+        using var d = new TempDir();
+        string data = Path.Combine(d.Path, "Data"), docs = Path.Combine(d.Path, "Kestrel", "Data");
+        Directory.CreateDirectory(data);
+        Directory.CreateDirectory(docs);
+        // A master that is in neither folder makes the plugin reader list both, and it can't list the second.
+        QuestPlugin(data, "MadeUpQuests.esm", "MadeUpQuest", 0x800);
+        AddHeaderField(Path.Combine(data, "MadeUpQuests.esm"), [.. "MAST"u8, 15, 0, .. "GoneMaster.esm\0"u8, .. "DATA"u8, 8, 0, .. new byte[8]]);
+        Redact.Enable();
+        Redact.AddPlayer("Kestrel");
+
+        var real = Console.Error;
+        var err = new StringWriter();
+        Console.SetError(err);
+        try
+        {
+            using var _ = new Unlistable(docs);
+            QuestRules.Run(DocumentsDataTests.Context(data, docs, ["MadeUpQuests.esm"]), 10);
+            Console.Error.WriteLine("stderr is put back");
+        }
+        finally { Console.SetError(real); }
+
+        Assert.Contains("BuildKit: ", err.ToString());
+        Assert.Contains("stderr is put back", err.ToString());
+        Assert.Contains(Redact.Player, err.ToString());
+        Assert.DoesNotContain("Kestrel", err.ToString());
     }
 }
