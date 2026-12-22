@@ -28,7 +28,7 @@ This is a real save, checked with `--redact` so the character name is hidden. It
 
 ```
 > sf-save-health check "Save3_....sfs" --redact
-sf-save-health 0.8.3: Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs
+sf-save-health 0.8.4: Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs
   <player>, level 8, Frontier, playtime 0 days 0 hours 38 minutes, saved 2026-11-11 00:06 UTC
   13 plugins in the save; checked against C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data
 
@@ -142,7 +142,7 @@ The command line is checked before anything runs, and these are usage errors (ex
 - `solo` with both a zip and `--before`/`--after`: give one or the other.
 - An extra word that is not an option, not an option's value and not the save (or the zip for `solo`), such as a second save. A path with a space in it that isn't in quotes splits into two words and is refused too: write `check "C:\My Saves\x.sfs"`.
 
-Help is not a usage error. `--help`, `-h` or `help` anywhere on the line shows the usage text, runs nothing and exits 0. `--version` anywhere on the line prints `sf-save-health 0.8.3` and exits 0, and also runs nothing. A word right after an option that takes a value is that value, so `--reports help` names a folder called `help`. A save or zip that is itself named `help` needs a path such as `.\help`. The help and version words are case-sensitive, so a lone `--VERSION` or `HELP` is an unknown command. Only an unknown command with help or `--version` (`chek --help`, `chek --version`), a command with nothing after it (`check` alone) and `sf-save-health` with nothing after it still show the usage and exit 3.
+Help is not a usage error. `--help`, `-h` or `help` anywhere on the line shows the usage text, runs nothing and exits 0. `--version` anywhere on the line prints `sf-save-health 0.8.4` and exits 0, and also runs nothing. A word right after an option that takes a value is that value, so `--reports help` names a folder called `help`. A save or zip that is itself named `help` needs a path such as `.\help`. The help and version words are case-sensitive, so a lone `--VERSION` or `HELP` is an unknown command. Only an unknown command with help or `--version` (`chek --help`, `chek --version`), a command with nothing after it (`check` alone) and `sf-save-health` with nothing after it still show the usage and exit 3.
 
 For example:
 
@@ -170,7 +170,7 @@ Here is a real `solo` run on a log-collector zip from a new character's test, wi
 
 ```
 > sf-save-health solo "StarfieldLogs-20261110-190752-....zip" --redact
-sf-save-health 0.8.3 solo: StarfieldLogs-20261110-190752-....zip
+sf-save-health 0.8.4 solo: StarfieldLogs-20261110-190752-....zip
   before: before-Save2_143C1F9EM<name>_000030_20261110235820_3_0_4.sfs  level 3, Jemison - The Lodge, playtime 0 days 0 hours 30 minutes, saved 2026-11-10 23:58 UTC
   after:  after-Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs  level 8, Frontier, playtime 0 days 0 hours 38 minutes, saved 2026-11-11 00:06 UTC
   <player>; checked against C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data
@@ -275,7 +275,7 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 
 - Read-only: it opens saves for reading only and writes only the files you ask for (`--log`, and `solo`'s report in `--reports`), apart from temporary copies it deletes again ([PRIVACY.md](PRIVACY.md) lists them). It doesn't use the network.
 - It reads saves written by Starfield 1.16.244 (header version 27, save version 153). Other save versions are refused with exit code 3, because their layout may differ. A save from an older game version says to load it in the current game and save it again; a newer one says the game has probably been updated, so look for a newer release.
-- It checks against the plugins in the `--data` folder and, when that folder exists, in `Documents\My Games\Starfield\Data` (see Where saves and plugins are). Rule S3 reads only the `--data` folder. Under Mod Organizer 2, run it from MO2 (above).
+- It checks against the plugins in the `--data` folder and, when that folder exists, in `Documents\My Games\Starfield\Data` (see Where saves and plugins are). Rule S3 checks forms only against the plugins in the `--data` folder. Under Mod Organizer 2, run it from MO2 (above).
 - It doesn't check Papyrus script data yet, and it doesn't run the game's scripts: a quest the save calls "running" may still be starting.
 - It doesn't repair saves. To remove leftovers from a bloated save, see the advice in rule B1's finding, and always keep a backup of the save.
 
@@ -284,11 +284,15 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
-- Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them.
-- When one of a plugin's masters is a light or medium plugin, or one the save doesn't list, and it is not in the `--data` folder (a Creation that is only in the Documents folder, for example), S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the text and JSON reports say `not checked` with the plugin and the master. `solo` writes that line only to the log, but its report ends with the plugin reader's warning that names the master.
+- Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them. S3 looks in the Documents folder only to learn what kind (full, light or medium) a master is that the `--data` folder doesn't have.
+- When one of a plugin's masters is a light or medium plugin, or one the save doesn't list, and it is in neither the `--data` folder nor `Documents\My Games\Starfield\Data`, S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the text and JSON reports say `not checked` with the plugin and the master. `solo` writes that line only to the log, but its report ends with the plugin reader's warning that names the master.
+- When the `--data` copy of a plugin can't be read (damaged, or not a plugin), S3 says `not checked` with the plugin and the reason, also when a good copy is in the Documents folder. The verdict can still say "Healthy", so read the `not checked` and `WARNING` lines.
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Sam-Armor.esm`) loses that word too. It errs on the side of hiding.
 - `--redact` can miss a name. Read the output before you share it. These are the known cases:
+  - Only the whole character name is hidden. One word of a longer name stays readable: for `Mara Kestrel`, a folder `Kestrel saves` or a file `Mara.sfs` shows the word.
   - The character's name is read from the save, so it stays visible (in the save's file name or folder, for example) when the save wasn't read: damaged, made by a newer game version, or not reached because the run stopped first (a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or an earlier save that `solo` couldn't read).
+  - The hex code of the name in a save file name that was changed: written in lower case, or cut right after the code (`Save3_143C1F9EM4B65737472656C.sfs`).
+  - An accented name in a folder or file name that stores the accent as a separate character (some zips made on a Mac do). It looks the same and stays readable.
   - The character's name written with other capitals (`KESTREL.sfs` for Kestrel). The JSON report's `Key` writes plugin names in lower case, so a plugin `Kestrel Armor.esm` that is named there shows as `kestrel armor.esm`.
   - A character, user or computer name that touches a letter or a digit (`MyKestrel.sfs`, `sam2`).
   - The rest of a folder name that starts with your profile folder's name and goes on with a letter or a digit. For the profile `C:\Users\sam`, another account's folder `C:\Users\samantha` shows as `%USERPROFILE%antha`, which is not a folder in your profile.

@@ -16,7 +16,8 @@ sf-save-health runs on your own computer. It collects no data and sends nothing 
   the quests' names. The automatic search looks at the `STARFIELD_DATA` environment variable, Steam's
   `libraryfolders.vdf` and the Game Pass folders, only to find a folder that holds `Starfield.esm`;
 - the second plugin folder, `Documents\My Games\Starfield\Data` of your Windows user, when it exists: which plugins are
-  installed there, and the plugins themselves for the quest checks;
+  installed there, the plugins themselves for the quest checks, and, for rule S3, the header of a master that the Data
+  folder doesn't have;
 - with `--plugins`, the load order file you give (the game's own `%LOCALAPPDATA%\Starfield\Plugins.txt` or a Vortex
   export of it);
 - for `solo`, the saves you give with `--before` and `--after`, or the saves inside the sf-log-collector zip you give.
@@ -55,6 +56,12 @@ name of one or two letters, and so are the names in a folder whose name starts w
 
 These are the known cases where a name stays visible. Read the output before you share it.
 
+- Only the whole character name is hidden. One word of a longer name stays readable: for `Mara Kestrel`, a folder
+  `Kestrel saves` or a file `Mara.sfs` shows the word.
+- The hex code of the name in a save file name that was changed: written in lower case, or cut right after the code
+  (`Save3_143C1F9EM4B65737472656C.sfs`).
+- An accented name in a folder or file name that stores the accent as a separate character (some zips made on a Mac do).
+  It looks the same and stays readable.
 - The character's name, when the save wasn't read (damaged, made by a newer game version, or not reached because the run
   stopped first: a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or
   an earlier save that `solo` couldn't read), or when it is written with other capitals. The JSON report's `Key` writes

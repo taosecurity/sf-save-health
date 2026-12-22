@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.8.4 (unreleased)
+
+### Fixes
+
+- Rule S3 (forms that no longer exist) now checks a plugin whose light or medium master is only in `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations. 0.8.3 said `not checked` for such a plugin, so it could call a save healthy that uses forms the plugin no longer has. **S3 can now report a PROBLEM (exit code 2) on a save that 0.8.3 called healthy: if its report had a `not checked` line, check that save again.** 0.8.1, 0.8.2 and 0.8.3 have this bug. 0.8.0 instead called all such forms gone, also the ones the plugin still has.
+- When the Data folder's copy of a plugin couldn't be read and a good copy was in the Documents folder, S3 said the plugin's forms no longer exist (PROBLEM, exit code 2). It now says `not checked` with the reason. 0.8.0, 0.8.1, 0.8.2 and 0.8.3 have this bug.
+- A save that your account may not read got a `fix:` line about another program using the file or a damaged save. The line now starts with the access rights. 0.8.0, 0.8.1, 0.8.2 and 0.8.3 have this bug.
+- `check --json --redact` could print invalid JSON when a plugin list line held the text of a JSON code such as `\u003Cplayer>`. 0.8.3 has this bug; 0.8.2, 0.8.1 and 0.8.0 do not.
+
+### Changes
+
+- The save parser is now [sf-save-reader](https://github.com/taosecurity/sf-save-reader) 0.7.1 (0.8.3 used 0.4.0).
+- The warning about a missing master, and the reason in a `not checked` line, now name the folder or folders that were searched, where they said "the Data folder".
+
+### Correction to 0.8.3
+
+Four of 0.8.3's lines below say "older versions were not tried": the profile folder's name, the two `check --json --redact` faults and the two-letter user name. They have been tried since, and 0.7.4, 0.7.5, 0.8.0 and 0.8.1 have those faults too. If you shared a `--redact` JSON report made with 0.7.4 or a later version before 0.8.3, look at it again.
+
+### Example
+
+Made-up files: the plugin `MadeUpPatch.esm` is in the Data folder `A`, its light master `MadeUpCreation.esm` is only in the Documents Data folder, and the save uses two of the patch's forms, one of which the patch no longer has. `sf-save-health check gone.sfs --data A` with 0.8.3:
+
+    S3. Forms not found in their plugin: 0 distinct (0 change records, 0 references)
+        not checked: MadeUpPatch.esm, 2 form(s) not found (master MadeUpCreation.esm isn't in the Data folder)
+    Healthy: no problems found.
+    WARNING reading plugins: MadeUpPatch.esm: master MadeUpCreation.esm isn't in the Data folder; counted as a full plugin
+
+With 0.8.4:
+
+    S3. Forms not found in their plugin: 1 distinct (1 change records, 1 references)
+      PROBLEM MadeUpPatch.esm: 1 forms no longer exist in the plugin
+                01000900 MadeUpPatch.esm:900         change record #1, save form type 8  (+1 more uses)
+    1 problem(s), 0 warning(s), 0 note(s).
+
+Only the lines about S3 and the verdict are shown. The exit code is 0 with 0.8.3 and 2 with 0.8.4. The lines come from runs of the two builds on the same files.
+
 ## 0.8.3 (2026-12-22)
 
 ### Fixes
