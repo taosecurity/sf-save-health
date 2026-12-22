@@ -101,7 +101,7 @@ try
             var o = pair ? Solo.RunPair(before!, after!, DataFolder(), cl.Option("--lang") ?? "en", limit)
                          : Solo.Run(args[1], DataFolder(), cl.Option("--lang") ?? "en", limit);
             string name = pair ? Path.GetFileNameWithoutExtension(after!) + "-solo" : Path.GetFileNameWithoutExtension(args[1]);
-            return Output.FinishSolo(o, dir, Path.Combine(dir, Redact.FileName(name) + ".txt"));
+            return Output.FinishSolo(o, dir, Path.Combine(dir, Redact.FileName(name) + ".txt"), keepOld: Redact.HidesNameIn(name));
         }
         default:
             return 3;   // not reached: an unknown command is refused above
@@ -177,14 +177,23 @@ internal static class Output
     /// <summary>solo's end: saves the full report to <paramref name="report"/> (in <paramref name="dir"/>) first, then prints the short one, so a
     /// failed stdout write (exit 3, from WriteReport) can't lose the saved copy. A failed save is reported on stderr
     /// but doesn't hide the verdict: the exit code stays 0, 1 or 2.</summary>
-    internal static int FinishSolo(Solo.Outcome o, string dir, string report)
+    /// <param name="keepOld">never replace a file: when <paramref name="report"/> exists, save under the next free number
+    /// (x-2.txt). For a name --redact changed, where the old file can be another character's report.</param>
+    internal static int FinishSolo(Solo.Outcome o, string dir, string report, bool keepOld = false)
     {
         // Only the save itself is guarded here, so a later failure (stdout or the log) isn't reported as a failed save.
         string? saveError = null;
         try
         {
             Directory.CreateDirectory(dir);
-            File.WriteAllText(report, Redact.Apply(o.FullText));
+            if (keepOld)
+            {
+                string stem = Path.Combine(dir, Path.GetFileNameWithoutExtension(report));
+                for (int n = 2; Path.Exists(report); n++) report = $"{stem}-{n}.txt";
+                using var file = new StreamWriter(new FileStream(report, FileMode.CreateNew));
+                file.Write(Redact.Apply(o.FullText));
+            }
+            else File.WriteAllText(report, Redact.Apply(o.FullText));
             Log.Write($"solo: report saved to {report}");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

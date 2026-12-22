@@ -1,5 +1,9 @@
+using System.IO.Compression;
 using System.Text.Json;
+using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Starfield;
 using SaveHealth;
+using SfsReader.Tests;
 using Xunit;
 
 namespace SfSaveHealth.Tests;
@@ -78,5 +82,88 @@ public class Release083Tests : IDisposable
             Assert.Equal($"{Home}_other and {Home}2", Redact.Apply($"{profile}_other and {profile}2"));   // not a folder of this run
         }
         finally { Environment.SetEnvironmentVariable("HOME", old); }
+    }
+
+    /// <summary>A made-up save that the whole program can read. <paramref name="step"/> makes two saves differ.</summary>
+    static byte[] Save(string player, int step)
+    {
+        byte[] inner = new FakeSave { Player = player, Full = ["Starfield.esm"], Light = [], Medium = [], Experience = step }.Build();
+        byte[] outer = [.. "BCPS"u8, .. BitConverter.GetBytes(1u), .. BitConverter.GetBytes(0x48L), .. new byte[8], .. BitConverter.GetBytes(0x100L),
+            .. BitConverter.GetBytes((long)inner.Length), .. new byte[8], .. BitConverter.GetBytes(0x40000u), .. new byte[4], .. BitConverter.GetBytes(16u),
+            .. new byte[8], .. "ZIP "u8, .. BitConverter.GetBytes(inner.Length)];
+        return [.. outer, .. new byte[0x100 - outer.Length], .. inner, .. new byte[15 - (inner.Length + 15) % 16]];
+    }
+
+    /// <summary>Runs the whole program as the command line does, and gives what it printed.</summary>
+    static string Run(params string[] args)
+    {
+        Redact.Reset();
+        var (output, error) = (Console.Out, Console.Error);
+        var text = new StringWriter();
+        Console.SetOut(text);
+        Console.SetError(text);
+        try
+        {
+            object? code = typeof(Redact).Assembly.EntryPoint!.Invoke(null, [args]);
+            Assert.True(code is 0 or 1, $"exit {code}: {text}");
+        }
+        finally { Console.SetOut(output); Console.SetError(error); }
+        return text.ToString();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Solo_redact_never_replaces_another_characters_report(bool asZip)
+    {
+        using var d = new TempDir();
+        string data = Directory.CreateDirectory(Path.Combine(d.Path, "Data")).FullName, reports = Path.Combine(d.Path, "reports"), log = Path.Combine(d.Path, "x.log");
+        new StarfieldMod(ModKey.FromFileName("Starfield.esm"), StarfieldRelease.Starfield).WriteToBinary(Path.Combine(data, "Starfield.esm"));
+        string Solo(string player, params string[] more)
+        {
+            string before = d.File($"{player}_old.sfs", Save(player, 1)), after = d.File($"{player}_new.sfs", Save(player, 2)), zip = Path.Combine(d.Path, $"{player}.zip");
+            if (asZip && !File.Exists(zip))
+                using (var z = ZipFile.Open(zip, ZipArchiveMode.Create))
+                {
+                    z.CreateEntryFromFile(before, "saves/before-1.sfs");
+                    z.CreateEntryFromFile(after, "saves/after-2.sfs");
+                }
+            string[] saves = asZip ? [zip] : ["--before", before, "--after", after];
+            return Run(["solo", .. saves, "--data", data, "--reports", reports, .. more]);
+        }
+        string stem = asZip ? "_player_" : "_player__new-solo";
+        string Report(string name) => Path.Combine(reports, name + ".txt");
+
+        string first = Solo("Kestrel", "--redact");
+        string kept = File.ReadAllText(Report(stem));
+        File.WriteAllText(Report(stem), kept + "Kestrel's");
+        string second = Solo("Raven", "--redact", "--log", log);
+        string third = Solo("Raven", "--redact");
+
+        Assert.Equal(kept + "Kestrel's", File.ReadAllText(Report(stem)));
+        Assert.EndsWith($"{stem}.txt", first.TrimEnd());
+        Assert.EndsWith($"{stem}-2.txt", second.TrimEnd());
+        Assert.EndsWith($"{stem}-3.txt", third.TrimEnd());
+        Assert.StartsWith("sf-save-health ", File.ReadAllText(Report(stem + "-2")));
+        string logged = File.ReadAllText(log);
+        Assert.Equal(2, logged.Split(Environment.NewLine).Count(l => l.EndsWith($"{stem}-2.txt")));   // the saved line and the done line
+        Assert.DoesNotContain("Raven", logged);
+
+        // Without --redact the names differ, and a second run replaces its own report as before.
+        Solo("Raven");
+        Solo("Raven");
+        string plain = asZip ? "Raven" : "Raven_new-solo";
+        Assert.Equal(new[] { Report(plain), Report(stem), Report(stem + "-2"), Report(stem + "-3") }.Order(), Directory.GetFiles(reports).Order());
+    }
+
+    [Fact]
+    public void Solo_redact_replaces_its_own_report_when_the_file_name_holds_no_name_but_the_hex_code()
+    {
+        using var d = new TempDir();
+        string data = Directory.CreateDirectory(Path.Combine(d.Path, "Data")).FullName, reports = Path.Combine(d.Path, "reports");
+        new StarfieldMod(ModKey.FromFileName("Starfield.esm"), StarfieldRelease.Starfield).WriteToBinary(Path.Combine(data, "Starfield.esm"));
+        string before = d.File("Save1_0000000AM4B657374726563_000001_1.sfs", Save("Kestrel", 1)), after = d.File("Save2_0000000AM4B657374726563_000002_1.sfs", Save("Kestrel", 2));
+        for (int i = 0; i < 2; i++) Run("solo", "--before", before, "--after", after, "--data", data, "--reports", reports, "--redact");
+        Assert.Equal([Path.Combine(reports, "Save2_0000000AM_name__000002_1-solo.txt")], Directory.GetFiles(reports));
     }
 }

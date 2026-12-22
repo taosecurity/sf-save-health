@@ -177,6 +177,10 @@ public static class Redact
         return new string(Apply(HideInPart(name)).Select(c => bad.Contains(c) ? '_' : c).ToArray());
     }
 
+    /// <summary>True when <see cref="FileName"/> hides a name in this file name, so another character's file can get the same
+    /// one. The hex code in a save name the game wrote doesn't count: the player ID next to it stays.</summary>
+    public static bool HidesNameIn(string name) => on && Apply(HideInPart(name)) != SaveNameHex.Replace(name, "<name>");
+
     /// <summary>Turns redaction off and forgets every rule (for the unit tests, which share this static state).</summary>
     internal static void Reset()
     {

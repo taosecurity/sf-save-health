@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SaveHealth.csproj" />
+    <!-- The parser's own maker of made-up saves, for the tests that run the whole program. -->
+    <Compile Include="..\..\external\sf-save-reader\tests\SfsReader.Tests\FakeSave.cs" Link="FakeSave.cs" />
   </ItemGroup>
 
 </Project>
