@@ -71,8 +71,8 @@ What to expect: each command exits 0, 1 or 2 when the check ran (section 7). Exi
    `sf-save-health solo --before "<a.sfs>" --after "<b.sfs>"`
 6. The same from an sf-log-collector zip that holds `saves\before-*` and `saves\after-*`:
    `sf-save-health solo "<StarfieldLogs-*.zip>"`
-7. Output that is safe to share (no character, user or computer name, no profile folder):
-   add `--redact` to any command.
+7. Output to share (hides the character's, user's and computer's name and the profile folder):
+   add `--redact` to any command, then read the output before it is shared: a character name in a file name or folder can stay visible (section 9, limit 5).
 8. A log for troubleshooting:
    add `--verbose` (log to stderr) or `--log "<file.log>"` to any command.
 
@@ -81,7 +81,7 @@ What to expect: each command exits 0, 1 or 2 when the check ran (section 7). Exi
 - Input: one `.sfs` file for `check`; two `.sfs` files (`--before`, `--after`) or one sf-log-collector zip for `solo`.
 - `--data <folder>|auto`: the game's Data folder. With no `--data`, or with `--data auto`: the `STARFIELD_DATA` environment variable, then every Steam library, then `<drive>:\XboxGames\Starfield\Content\Data`. The first folder that holds `Starfield.esm` is used.
 - `--plugins <file>` (check only): the game's `%LOCALAPPDATA%\Starfield\Plugins.txt` or a Vortex export of it. A modlist JSON is refused.
-- Output: the text report on stdout; with `--json`, one JSON object (`schema` `savehealth-report/1`, `version`, `save`, `data`, `verdict`, `exitCode`, `rules`). Errors and `--verbose` lines go to stderr.
+- Output: the text report on stdout; with `--json`, one JSON object (`schema` `savehealth-report/1`, `version`, `save`, `data`, `documentsData`, `verdict`, `exitCode`, `rules`). Errors and `--verbose` lines go to stderr.
 - Files written: `--log <file>` (appended to), and `solo`'s full report, `<name>.txt` in `--reports <folder>` (default `sf-save-health-reports` in the current folder; the folder, given or default, is created if needed). `solo` with a zip unpacks the two saves to a temporary folder and deletes it afterwards. On Linux, a plugin's string tables may be copied to a temporary folder (`buildkit-strings-...`), deleted when the quest checks end. Nothing else.
 
 ## 7. Exit codes
@@ -97,14 +97,14 @@ If `solo` can't save its full report into `--reports`, it prints an `error:` lin
 
 ## 8. Log
 
-No log file unless asked for. If the `--log` file can't be written during a run (a full disk, a removed drive), logging stops with one `note:` line on stderr, and the result and exit code are unchanged. `--verbose` writes timestamped lines to stderr; `--log <file>` appends the same lines to that file, starting with the version and the command line. The log holds the save's size and header, the Data folder used, each rule's counts and decisions (each missing plugin, each quest rule's totals), plugin data warnings and parser warnings. With `--redact` the log is redacted too. Without it, the log holds the full command line and save paths, which can include the user's profile folder and a character name in a folder name; add `--redact` to any run whose log or report will be shared.
+No log file unless asked for. If the `--log` file can't be written during a run (a full disk, a removed drive), logging stops with one `note:` line on stderr, and the result and exit code are unchanged. `--verbose` writes timestamped lines to stderr; `--log <file>` appends the same lines to that file, starting with the version and the command line. The log holds the save's size and header, the Data folder used, each rule's counts and decisions (each missing plugin, each quest rule's totals) and parser warnings. With `--redact` the log is redacted too. Without it, the log holds the full command line and save paths, which can include the user's profile folder and a character name in a folder name; add `--redact` to any run whose log or report will be shared.
 
 ## 9. Limits
 
 1. It never changes, moves or locks a save, never uploads anything and doesn't use the network.
 2. Only saves written by Starfield 1.16.244 (header version 27, save version 153) are checked; others exit 3. Loading an old save in the current game and saving again makes a supported save. A save from an older game version gets that advice in the error's `fix:` line; a newer one is told the game has probably been updated.
-3. It checks against the `--data` folder and, when that folder exists, the user's own `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations. A plugin in either one counts as installed, also when `--data` names a test folder, and there is no option to turn the second folder off. On Linux that is the Linux user's own `Documents` folder, not the one inside the Proton prefix, so Creations that are only in the prefix are reported as missing plugins. Rule S3 reads only the `--data` folder. Under Mod Organizer 2, run it from MO2 as an MO2 executable, or the mods' plugins are not seen and every mod looks missing.
+3. It checks against the `--data` folder and, when that folder exists, the user's own `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations. A plugin in either one counts as installed, also when `--data` names a test folder, and there is no option to turn the second folder off. On Linux that is the Linux user's own `Documents` folder, not the one inside the Proton prefix, so Creations that are only in the prefix are reported as missing plugins. Rule S3 reads only the `--data` folder, and it says `not checked` for a plugin whose forms it can't find when one of that plugin's masters isn't in that folder (`solo` says so only in the log). Under Mod Organizer 2, run it from MO2 as an MO2 executable, or the mods' plugins are not seen and every mod looks missing.
 4. Papyrus script data (orphaned scripts, stuck stacks) is not checked yet. Rules Q4, Q5 and B1 are heuristics and can raise false alarms; say so when you report them.
-5. `--redact` hides names and paths, not plugin names, form IDs, quest names or locations.
+5. `--redact` hides names and paths, not plugin names, form IDs, quest names or locations. A character name in a file name or folder stays visible when the save wasn't read (damaged, from a newer game version, or not reached because `solo` stopped at the first save), when it has only one or two letters, when it is written with other capitals, or when it touches an underscore, a letter or a digit.
 6. Don't tell a player a save is "safe" from exit code 0 alone: report what was checked and what wasn't (the last lines of the report).
 7. Known small limits are listed in the README under "Known limits" (for example `--log` naming an input file, and `--redact` also hiding a plugin name that holds the user name). Mention them only if a user runs into one.

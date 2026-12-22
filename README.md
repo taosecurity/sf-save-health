@@ -264,7 +264,7 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 
 ## JSON output
 
-`check --json` writes one object with `schema` (`savehealth-report/1`), `version`, `save` (file name, save version, player level, plugin count), `data` (the Data folder used), `verdict`, `exitCode` and `rules`: one entry per rule with its `Findings` (rule, level, reliability, title, meaning, evidence and count) and `Summary` lines. A new field may be added without a new schema; a field that is renamed or removed raises it.
+`check --json` writes one object with `schema` (`savehealth-report/1`), `version`, `save` (file name, save version, player level, plugin count), `data` (the Data folder used), `documentsData` (the second plugin folder, or `null` when it wasn't used), `verdict`, `exitCode` and `rules`: one entry per rule with its `Findings` (rule, level, reliability, title, meaning, evidence and count) and `Summary` lines. A new field may be added without a new schema; a field that is renamed or removed raises it.
 
 ## Limits
 
@@ -280,8 +280,9 @@ Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
 - Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them.
+- When one of a plugin's masters is not in the `--data` folder (a Creation that is only in the Documents folder, for example), S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the text and JSON reports say `not checked` with the plugin and the master, and `solo` says it only in the log.
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Sam-Armor.esm`) loses that word too. It errs on the side of hiding.
-- `--redact` learns the character's name from the save. When the save can't be read (damaged, or made by a newer game version), a character name in its file name or folder stays visible, so read the output before you share it.
+- `--redact` learns the character's name from the save and hides it as a whole word with the same capitals. In a file name or folder, the name stays visible when the save wasn't read (damaged, made by a newer game version, or not reached because `solo` stopped at the first save), when the name has only one or two letters, when it is written with other capitals, and when it touches an underscore, a letter or a digit (`Kestrel_saves`). Read the output before you share it.
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.
 - When no quest stage is done, the reader reports no current stage ("stage -"); whether the game itself calls that 0 is not proven.
