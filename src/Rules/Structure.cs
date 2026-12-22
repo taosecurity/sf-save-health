@@ -69,13 +69,16 @@ public static class Structure
         // that master as a full plugin (its warning says so), so when it is a light or medium one,
         // it takes the plugin's own forms for a master's. Such a plugin's forms can't be called gone. A master the save lists
         // as a full plugin was counted right, so it is no reason to skip the plugin.
+        // Nor can the forms of a plugin the reader couldn't read (a damaged Data copy; the quest checks may read a good one
+        // in the Documents folder).
         var notChecked = new List<string>();
         foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).ToList())
         {
             const string Tail = "; counted as a full plugin";
-            var why = game.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase) && w.EndsWith(Tail))
-                .Select(w => w[(grp.Key.Length + 2)..^Tail.Length])
-                .Where(w => !ctx.Save.Plugins.Any(p => p.Kind == "full" && w.Contains($"master {p.Name} ", StringComparison.OrdinalIgnoreCase))).ToList();
+            var mine = game.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase)).Select(w => w[(grp.Key.Length + 2)..]).ToList();
+            var why = mine.Where(w => w.EndsWith(Tail)).Select(w => w[..^Tail.Length])
+                .Where(w => !ctx.Save.Plugins.Any(p => p.Kind == "full" && w.Contains($"master {p.Name} ", StringComparison.OrdinalIgnoreCase)))
+                .Concat(mine.Where(w => w.StartsWith("can't read its header (") || w.StartsWith("can't read its records ("))).ToList();
             if (why.Count == 0) continue;
             notChecked.Add($"not checked: {grp.Key}, {grp.Select(u => u.Form.FormId).Distinct().Count():N0} form(s) not found ({string.Join("; ", why)})");
             Log.Write($"S3 {notChecked[^1]}");

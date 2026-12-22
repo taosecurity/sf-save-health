@@ -7,7 +7,8 @@ using Xunit;
 
 namespace SfSaveHealth.Tests;
 
-/// <summary>0.8.4: S3 finds out what kind a master is that only the Documents Data folder holds. The saves are opened as the program opens them. Made-up plugins and saves only.</summary>
+/// <summary>0.8.4: S3 finds out what kind a master is that only the Documents Data folder holds, and says "not checked"
+/// for a plugin whose Data copy can't be read. The saves are opened as the program opens them. Made-up plugins and saves only.</summary>
 public class Release084Tests : IDisposable
 {
     public Release084Tests() => Redact.Reset();
@@ -97,5 +98,30 @@ public class Release084Tests : IDisposable
             Assert.Contains("<player>_docs", report);
             Assert.DoesNotContain("Kestrel", report);
         }
+    }
+
+    [Theory]
+    [InlineData(true, "can't read its header (")]
+    [InlineData(false, "can't read its records (")]
+    public void S3_does_not_call_forms_gone_when_the_Data_copy_of_their_plugin_cannot_be_read(bool header, string reason)
+    {
+        using var _ = temp;
+        string data = Folder("Data"), docs = Folder("Documents"), copy = Path.Combine(data, "MadeUpPatch.esm");
+        Plugin(docs, "MadeUpPatch.esm");
+        Plugin(data, "MadeUpOther.esm");
+        byte[] good = File.ReadAllBytes(Path.Combine(docs, "MadeUpPatch.esm"));
+        File.WriteAllBytes(copy, header ? new byte[64] : good[..^4]);   // cut off inside the quest record
+
+        var s3 = S3(Open(data, docs, Light, 0x01000800, 0x02000900));
+
+        Assert.Equal(["madeupother.esm"], s3.Findings.Select(f => f.Key));   // a form that is really gone is still reported
+        Assert.StartsWith("1 distinct", s3.Summary[0]);
+        Assert.StartsWith($"not checked: MadeUpPatch.esm, 1 form(s) not found ({reason}", Assert.Single(s3.Summary, l => l.StartsWith("not checked")));
+
+        // With a Data copy that can be read, the form is found.
+        File.WriteAllBytes(copy, good);
+        var read = S3(Open(data, docs, Light, 0x01000800, 0x02000900));
+        Assert.Equal(["madeupother.esm"], read.Findings.Select(f => f.Key));
+        Assert.DoesNotContain(read.Summary, l => l.StartsWith("not checked"));
     }
 }
