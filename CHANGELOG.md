@@ -10,7 +10,7 @@
 ### Fixes
 
 - A good plugin with a very large header list was wrongly called damaged: `check` and `solo` stopped with exit code 3 and told you to reinstall the mod. It is now read like any other.
-- S3 no longer says that a good plugin's forms are gone when one of its masters is a light or medium plugin that is not in the `--data` folder, such as a Creation that Steam keeps in `Documents\My Games\Starfield\Data`. The report now says `not checked` for that plugin and names the master.
+- S3 no longer says that a good plugin's forms are gone when one of its masters is a light or medium plugin that is not in the `--data` folder, such as a Creation that Steam keeps in `Documents\My Games\Starfield\Data`. The text and JSON reports now say `not checked` for that plugin and name the master; `solo` says it only in the log.
 - `--redact` now also hides names and paths in the warnings the plugin reader prints itself.
 - `--redact` now also hides the character's name in the error and the log for a save it refuses because an older game version made it. The name stayed visible when it was part of the save's file name or folder.
 - When `solo` can't list a plugin folder, the error names that folder instead of saying it couldn't read a save.
