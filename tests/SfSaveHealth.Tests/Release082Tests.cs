@@ -232,4 +232,18 @@ public class Release082Tests : IDisposable
         Assert.StartsWith("if the plugins file is in use by another program", inUse);
         Assert.Contains("check that you may read it", inUse);
     }
+
+    [Theory]
+    [InlineData(26, 153, "load it in the current game")]
+    [InlineData(27, 152, "load it in the current game")]
+    [InlineData(28, 152, "load it in the current game")]
+    [InlineData(28, 153, "the game has probably been updated")]
+    public void The_version_error_looks_at_the_header_version_too(uint header, byte version, string fix)
+    {
+        using var d = new TempDir();
+        string save = d.File("made up.sfs", Release081Tests.HeaderOnlySave(version, "Kestrel", header));
+        var e = Assert.Throws<UserError>(() => SaveContext.Open(save, d.Path, "en"));
+        Assert.StartsWith($"made up.sfs has header version {header}, save version {version}", e.Message);
+        Assert.Contains(fix, e.Fix);
+    }
 }

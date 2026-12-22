@@ -47,10 +47,11 @@ public sealed class SaveContext
         return new GameData(full, language);
     }
 
-    /// <summary>The fix line for a save version Save Health doesn't support: older than the oldest supported one means
-    /// the save needs loading and saving again in the current game; anything else, the game has moved on.</summary>
-    internal static string VersionFix(byte saveVersion) =>
-        saveVersion < SupportedVersions.Min(v => v.Save)
+    /// <summary>The fix line for a version Save Health doesn't support: older than the oldest supported one (by save
+    /// version, then by header version) means the save needs loading and saving again in the current game; anything
+    /// else, the game has moved on.</summary>
+    internal static string VersionFix(uint headerVersion, byte saveVersion) =>
+        (saveVersion, headerVersion).CompareTo(SupportedVersions.Min(v => (v.Save, v.Header))) < 0
             ? "this save was made by an older game version: load it in the current game and save it again, then check the new save"
             : "the game has probably been updated; this save can't be checked until Save Health supports the new version";
 
@@ -69,7 +70,7 @@ public sealed class SaveContext
         if (!SupportedVersions.Contains((g.EngineVersion, g.SaveVersion)))
             throw new UserError($"{System.IO.Path.GetFileName(path)} has header version {g.EngineVersion}, save version {g.SaveVersion} " +
                                 $"(game {g.CurrentGameVersion}); Save Health supports {Supported}",
-                VersionFix(g.SaveVersion));
+                VersionFix(g.EngineVersion, g.SaveVersion));
         var body = Damaged(path, () => SaveBody.Parse(c.Inner, g));
         foreach (var w in g.Warnings.Concat(body.Warnings)) Log.Write($"parser warning: {w}");
         Log.Write($"parsed: save {g.SaveNumber}, {Redact.Name(g.PlayerName)} level {g.PlayerLevel}, {g.Plugins.Count} plugins, {body.Records.Count} change records");
@@ -93,7 +94,7 @@ public sealed class SaveContext
     /// (the save is fine); anything else is not a save or a damaged one.</summary>
     internal static string DamagedFix(string parserMessage) =>
         parserMessage.Contains("is newer than this reader")
-            ? VersionFix(byte.MaxValue)
+            ? VersionFix(uint.MaxValue, byte.MaxValue)
             : "this file is not a Starfield save, or a damaged one; try another save, or copy it again from the game's Saves folder";
 }
 

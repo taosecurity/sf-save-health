@@ -183,10 +183,10 @@ public class Release081Tests : IDisposable
 
     /// <summary>A made-up save file: the container with one stored chunk that holds only the save's header and an empty
     /// plugin list, which is all that is read before a save's version is refused.</summary>
-    internal static byte[] HeaderOnlySave(byte saveVersion, string player)
+    internal static byte[] HeaderOnlySave(byte saveVersion, string player, uint headerVersion = 27)
     {
         static byte[] Str(string s) => [.. BitConverter.GetBytes((ushort)s.Length), .. System.Text.Encoding.ASCII.GetBytes(s)];
-        byte[] header = [.. BitConverter.GetBytes(27u), saveVersion, .. BitConverter.GetBytes(7u), .. Str(player), .. BitConverter.GetBytes(3u),
+        byte[] header = [.. BitConverter.GetBytes(headerVersion), saveVersion, .. BitConverter.GetBytes(7u), .. Str(player), .. BitConverter.GetBytes(3u),
             .. Str("Nowhere"), .. Str("0d.1h.2m.0 days.1 hours.2 minutes"), .. Str("Human"), 1, 0,
             .. BitConverter.GetBytes(10f), .. BitConverter.GetBytes(100f), .. BitConverter.GetBytes(0x01DB000000000000)];
         byte[] inner = [.. "SFS_SAVEGAME"u8, .. BitConverter.GetBytes(header.Length), .. header,

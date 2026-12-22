@@ -29,7 +29,7 @@ public class Release075Tests : IDisposable
     [InlineData(100)]
     public void A_save_older_than_the_supported_version_says_to_load_and_save_it_again(byte version)
     {
-        string fix = SaveContext.VersionFix(version);
+        string fix = SaveContext.VersionFix(27, version);
         Assert.Contains("load it in the current game and save it again", fix);
         Assert.DoesNotContain("probably been updated", fix);
     }
@@ -39,7 +39,7 @@ public class Release075Tests : IDisposable
     [InlineData(154)]
     public void A_newer_save_keeps_the_game_updated_wording(byte version)
     {
-        Assert.Contains("the game has probably been updated", SaveContext.VersionFix(version));
+        Assert.Contains("the game has probably been updated", SaveContext.VersionFix(27, version));
     }
 
     [Theory]
