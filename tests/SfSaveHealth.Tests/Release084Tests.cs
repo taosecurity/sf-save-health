@@ -202,4 +202,29 @@ public class Release084Tests : IDisposable
         Assert.StartsWith($"error reading {save}: ", error);
         Assert.Contains("fix: check that you may read the save (its access rights)", error);
     }
+
+    [Fact]
+    public void Redacted_json_stays_valid_for_a_plugin_list_line_that_holds_the_text_of_a_placeholder_code()
+    {
+        using var _ = temp;
+        const string Odd = @"Odd\u003Cplayer>.esm";   // typed like that: a backslash, u003C, not a < sign
+        string data = Folder("Kestrel_game", "Data"), list = temp.File("Plugins.txt", System.Text.Encoding.UTF8.GetBytes($"*{Odd}\r\n"));
+        string save = temp.File("x.sfs", Release083Tests.SaveFile(new FakeSave { Player = "Kestrel", Full = ["Starfield.esm"], Light = [], Medium = [] }));
+        Plugin(data, "Starfield.esm");
+
+        var (_, json, _) = Run("check", save, "--data", data, "--plugins", list, "--json", "--redact");
+
+        using var read = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Contains(Strings(read.RootElement), s => s.Contains(Odd));
+        // The placeholders still keep their < and > as written, also after a path's own backslash.
+        Assert.Contains("<player>_game", json);
+
+        static IEnumerable<string> Strings(System.Text.Json.JsonElement e) => e.ValueKind switch
+        {
+            System.Text.Json.JsonValueKind.String => [e.GetString()!],
+            System.Text.Json.JsonValueKind.Object => e.EnumerateObject().SelectMany(p => Strings(p.Value)),
+            System.Text.Json.JsonValueKind.Array => e.EnumerateArray().SelectMany(Strings),
+            _ => [],
+        };
+    }
 }

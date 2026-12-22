@@ -135,8 +135,9 @@ public static class Redact
     }
 
     /// <summary>The finished JSON report with the &lt; and &gt; of the placeholders written as such, so they can be searched for.</summary>
+    /// <remarks>Only after an even number of backslashes: after an odd one, \u003C is text that holds a backslash.</remarks>
     public static string JsonPlaceholders(string json) =>
-        on ? Regex.Replace(json, @"\\u003C(player|name|user|computer)\\u003E", "<$1>", RegexOptions.CultureInvariant) : json;
+        on ? Regex.Replace(json, @"(?<!\\)((?:\\\\)*)\\u003C(player|name|user|computer)\\u003E", "$1<$2>", RegexOptions.CultureInvariant) : json;
 
     static List<(Regex, string, bool)> PathRules()
     {
