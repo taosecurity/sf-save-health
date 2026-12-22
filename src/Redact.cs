@@ -148,13 +148,13 @@ public static class Redact
     }
 
     /// <summary>One folder or file name with every name in it hidden where no letter or digit touches it. In a save name
-    /// as the game writes it, "_" separates the game's own letters and numbers, so there a name of one or two characters
-    /// must stand clear of underscores too. A drive letter (C:) stays.</summary>
+    /// as the game writes it, "_" separates the game's own letters and numbers, so there a character name of one or two
+    /// letters must stand clear of underscores too. A drive letter (C:) stays.</summary>
     static string HideInPart(string part)
     {
         foreach (var (word, with, caseOption) in pathWords)
         {
-            string joined = word.Length < 3 && SaveName.IsMatch(part) ? "_" : "";
+            string joined = with == Player && word.Length < 3 && SaveName.IsMatch(part) ? "_" : "";
             part = Regex.Replace(part, $@"(?<![\p{{L}}\p{{N}}{joined}]){Regex.Escape(word)}(?![\p{{L}}\p{{N}}{joined}:])", with, caseOption | RegexOptions.CultureInvariant);
         }
         return part;
@@ -199,8 +199,9 @@ public static class Redact
         if (string.IsNullOrWhiteSpace(word) || word.Length < 2) return;
         AddPathWord(word, with, caseOption);
         // As written, and as the JSON report writes it (System.Text.Json escapes non-ASCII and characters such as ' as \uXXXX).
+        // Such an escape ends in a digit or a letter, but the name after it (Rick\u002BSam.esm) still starts a word.
         foreach (var form in new[] { word, Json(word) }.Distinct())
-            AddRule(word, new Regex(@"(?<![\p{L}\p{N}_])" + Regex.Escape(form) + @"(?![\p{L}\p{N}_])", caseOption | RegexOptions.CultureInvariant), with);
+            AddRule(word, new Regex(@"(?:(?<![\p{L}\p{N}_])|(?<=\\u[0-9A-F]{4}))" + Regex.Escape(form) + @"(?![\p{L}\p{N}_])", caseOption | RegexOptions.CultureInvariant), with);
     }
 
     static void AddPathWord(string word, string with, RegexOptions caseOption)

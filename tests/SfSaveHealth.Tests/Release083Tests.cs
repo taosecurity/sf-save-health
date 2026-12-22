@@ -132,6 +132,43 @@ public class Release083Tests : IDisposable
         finally { Environment.SetEnvironmentVariable("HOME", old); }
     }
 
+    /// <summary>The JSON report writes + & ' and others as \uXXXX, which ends in a digit or a letter. A name right after one is
+    /// hidden there as it is in the text report.</summary>
+    [Theory]
+    [InlineData("Rick+{0}.esm")]
+    [InlineData("Rick&{0}.esm")]
+    [InlineData("the plugin '{0}'")]
+    [InlineData("the quest \u201C{0}\u201D")]
+    public void Redact_hides_a_name_after_a_character_that_json_escapes(string form)
+    {
+        Redact.Enable("check");
+        Redact.AddPlayer("Kestrel");
+        foreach (var (name, hidden) in new[] { (User, "<user>"), ("Kestrel", "<player>") })
+        {
+            string text = string.Format(form, name), wanted = string.Format(form, hidden);
+            Assert.Equal(wanted, Redact.Apply(text));
+            Assert.Equal(wanted, JsonSerializer.Deserialize<string>(Redact.Apply(JsonSerializer.Serialize(text))));
+        }
+    }
+
+    /// <summary>Only a character's name of one or two letters stays next to an underscore in a save name the game wrote. The
+    /// profile folder's name stands in for a user name of two letters, because a test can't choose the user name.</summary>
+    [Fact]
+    public void Redact_hides_a_user_name_of_two_letters_next_to_a_save_name()
+    {
+        string? old = Environment.GetEnvironmentVariable("HOME");
+        const string Game = "Save3_143C1F9EM4B657374726563_000038_1", Shown = "Save3_143C1F9EM<name>_000038_1";
+        string[] saves = [At("saves", $"Jo_{Game}.sfs"), At("saves", $"{Game}_Jo.sfs"), At($"Jo_{Game}", "x.sfs")];
+        try
+        {
+            Environment.SetEnvironmentVariable("HOME", At("home", "Jo"));
+            Redact.Enable(["check", .. saves]);
+            Redact.AddPlayer("Al");
+            Assert.Equal([At("saves", $"<user>_{Shown}.sfs"), At("saves", $"{Shown}_<user>.sfs"), At($"<user>_{Shown}", "x.sfs")], saves.Select(Redact.Apply));
+        }
+        finally { Environment.SetEnvironmentVariable("HOME", old); }
+    }
+
     /// <summary>A made-up save that the whole program can read. <paramref name="step"/> makes two saves differ.</summary>
     static byte[] Save(string player, int step)
     {
