@@ -18,7 +18,7 @@ public class Release081Tests : IDisposable
     public void Dispose() { Log.Close(); Redact.Reset(); }
 
     /// <summary>Adds <paramref name="field"/> to the end of the plugin's TES4 header.</summary>
-    static void AddHeaderField(string plugin, byte[] field)
+    internal static void AddHeaderField(string plugin, byte[] field)
     {
         const int HeaderStart = 24;   // the record header: type, size, flags, form ID, version control, form version
         byte[] bytes = File.ReadAllBytes(plugin);

@@ -1,4 +1,7 @@
+using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Starfield;
 using SaveHealth;
+using SaveHealth.Rules;
 using Xunit;
 
 namespace SfSaveHealth.Tests;
@@ -125,5 +128,54 @@ public class Release082Tests : IDisposable
         Assert.Contains("<player>_temp", text);
         Assert.Contains("<player>_game", text);
         Assert.DoesNotContain("Kestrel", text);
+    }
+
+    /// <summary>A made-up plugin with one quest (800). <paramref name="localized"/>: its names are numbers in a string file.
+    /// <paramref name="master"/>: a master added to its header by name only.</summary>
+    static void QuestPlugin(string folder, string name, bool localized = false, string? master = null)
+    {
+        var mod = new StarfieldMod(ModKey.FromFileName(name), StarfieldRelease.Starfield);
+        mod.Quests.Add(new Quest(new FormKey(mod.ModKey, 0x800), StarfieldRelease.Starfield) { EditorID = "MadeUpQuest", Name = "Abc" });
+        string path = Path.Combine(folder, name);
+        mod.WriteToBinary(path);
+        if (master is not null)
+            Release081Tests.AddHeaderField(path, [.. "MAST"u8, .. BitConverter.GetBytes((ushort)(master.Length + 1)),
+                .. System.Text.Encoding.ASCII.GetBytes(master + "\0"), .. "DATA"u8, 8, 0, .. new byte[8]]);
+        if (!localized) return;
+        byte[] bytes = File.ReadAllBytes(path);
+        bytes[8] |= 0x80;   // the header's Localized flag; the name's four bytes now read as a string number
+        File.WriteAllBytes(path, bytes);
+    }
+
+    /// <summary>A made-up save with a running quest of each of these plugins, after S1 to S3 read the plugins.</summary>
+    static SaveContext Checked(string data, params string[] plugins)
+    {
+        var ctx = DocumentsDataTests.Context(data, Path.Combine(data, "no-such-folder"), plugins, plugins.Select((p, i) => DocumentsDataTests.RunningQuest(0, p)));
+        Structure.Run(ctx, 10);
+        return ctx;
+    }
+
+    [Fact]
+    public void The_text_report_leaves_warnings_about_string_files_to_the_log()
+    {
+        using var d = new TempDir();
+        string log = Path.Combine(d.Path, "x.log");
+        QuestPlugin(d.Path, "MadeUpTown.esm", localized: true);                        // no string file
+        QuestPlugin(d.Path, "MadeUpCity.esm", localized: true);                        // a damaged one
+        File.WriteAllBytes(Path.Combine(Directory.CreateDirectory(Path.Combine(d.Path, "Strings")).FullName, "MadeUpCity_en.strings"), [255, 255, 255, 0, 0, 0, 0, 0]);
+        QuestPlugin(d.Path, "MadeUpPatch.esm", master: "GoneMaster.esm");
+        var ctx = Checked(d.Path, "MadeUpTown.esm", "MadeUpCity.esm", "MadeUpPatch.esm");
+        Assert.Equal(3, ctx.Game.Warnings.Count);
+
+        Log.Open(log, toConsole: false);
+        string text = Report.Text(ctx, []);
+        Log.Close();
+
+        // Fails too when the plugin reader words these warnings in another way.
+        Assert.Equal(["WARNING reading plugins: MadeUpPatch.esm: master GoneMaster.esm isn't in the Data folder; counted as a full plugin"],
+            text.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
+        string logged = File.ReadAllText(log);
+        Assert.Contains("plugin data: MadeUpTown.esm: no MadeUpTown_en.strings", logged);
+        Assert.Contains("plugin data: MadeUpCity.esm: can't read MadeUpCity_en.strings", logged);
     }
 }

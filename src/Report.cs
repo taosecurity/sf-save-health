@@ -44,11 +44,17 @@ public static class Report
         sb.AppendLine();
         sb.AppendLine(Verdict(results));
         sb.AppendLine("Not checked yet: Papyrus script data (orphaned scripts, stuck stacks).");
-        // Missing plugins are S1's job, and missing string files only affect display names: both go to the log only.
-        foreach (var w in ctx.Game.Warnings)
-            if (w.Contains(" is not in ") || w.Contains("strings found")) Log.Write($"plugin data: {w}");
-            else sb.AppendLine($"WARNING reading plugins: {w}");
+        foreach (var w in PluginWarnings(ctx)) sb.AppendLine($"WARNING reading plugins: {w}");
         return sb.ToString();
+    }
+
+    /// <summary>The plugin reader's warnings that a report shows. A string file that is missing or can't be read only
+    /// leaves out display names, so those warnings (known by the end of their text) go to the log instead.</summary>
+    internal static List<string> PluginWarnings(SaveContext ctx)
+    {
+        var names = ctx.Game.Warnings.Where(w => w.EndsWith("; names are left out")).ToList();
+        foreach (var w in names) Log.Write($"plugin data: {w}");
+        return ctx.Game.Warnings.Except(names).ToList();
     }
 
     public static string Json(SaveContext ctx, List<RuleResult> results) => JsonSerializer.Serialize(new
