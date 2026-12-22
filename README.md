@@ -28,7 +28,7 @@ This is a real save, checked with `--redact` so the character name is hidden. It
 
 ```
 > sf-save-health check "Save3_....sfs" --redact
-sf-save-health 0.8.1: Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs
+sf-save-health 0.8.2: Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs
   <player>, level 8, Frontier, playtime 0 days 0 hours 38 minutes, saved 2026-11-11 00:06 UTC
   13 plugins in the save; checked against C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data
 
@@ -142,7 +142,7 @@ The command line is checked before anything runs, and these are usage errors (ex
 - `solo` with both a zip and `--before`/`--after`: give one or the other.
 - An extra word that is not an option, not an option's value and not the save (or the zip for `solo`), such as a second save. A path with a space in it that isn't in quotes splits into two words and is refused too: write `check "C:\My Saves\x.sfs"`.
 
-Help is not a usage error. `--help`, `-h` or `help` anywhere on the line shows the usage text, runs nothing and exits 0. `--version` anywhere on the line prints `sf-save-health 0.8.1` and exits 0, and also runs nothing. A word right after an option that takes a value is that value, so `--reports help` names a folder called `help`. A save or zip that is itself named `help` needs a path such as `.\help`. The help and version words are case-sensitive, so a lone `--VERSION` or `HELP` is an unknown command. Only an unknown command with help or `--version` (`chek --help`, `chek --version`), a command with nothing after it (`check` alone) and `sf-save-health` with nothing after it still show the usage and exit 3.
+Help is not a usage error. `--help`, `-h` or `help` anywhere on the line shows the usage text, runs nothing and exits 0. `--version` anywhere on the line prints `sf-save-health 0.8.2` and exits 0, and also runs nothing. A word right after an option that takes a value is that value, so `--reports help` names a folder called `help`. A save or zip that is itself named `help` needs a path such as `.\help`. The help and version words are case-sensitive, so a lone `--VERSION` or `HELP` is an unknown command. Only an unknown command with help or `--version` (`chek --help`, `chek --version`), a command with nothing after it (`check` alone) and `sf-save-health` with nothing after it still show the usage and exit 3.
 
 For example:
 
@@ -169,7 +169,7 @@ Here is a real `solo` run on a log-collector zip from a new character's test, wi
 
 ```
 > sf-save-health solo "StarfieldLogs-20261110-190752-....zip" --redact
-sf-save-health 0.8.1 solo: StarfieldLogs-20261110-190752-....zip
+sf-save-health 0.8.2 solo: StarfieldLogs-20261110-190752-....zip
   before: before-Save2_143C1F9EM<name>_000030_20261110235820_3_0_4.sfs  level 3, Jemison - The Lodge, playtime 0 days 0 hours 30 minutes, saved 2026-11-10 23:58 UTC
   after:  after-Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs  level 8, Frontier, playtime 0 days 0 hours 38 minutes, saved 2026-11-11 00:06 UTC
   <player>; checked against C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data
@@ -247,6 +247,8 @@ Reports are made to be shared, for example when you ask for help with a broken s
 - the character's name, in the text and as the hex code the game puts in save file names (`<player>`, `<name>`);
 - your user profile folder (`%USERPROFILE%`, or `~` on Linux), your Windows user name (`<user>`) and your computer name (`<computer>`).
 
+In the paths of a run, these names are also hidden where an underscore touches them (`Kestrel_saves`), and so is a character name of one or two letters. Known limits says what stays visible.
+
 Plugin names, form IDs, quest names and locations stay, because they are what a report is for.
 
 ## Logging and troubleshooting
@@ -264,7 +266,7 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 
 ## JSON output
 
-`check --json` writes one object with `schema` (`savehealth-report/1`), `version`, `save` (file name, save version, player level, plugin count), `data` (the Data folder used), `documentsData` (the second plugin folder, or `null` when it wasn't used), `verdict`, `exitCode` and `rules`: one entry per rule with its `Findings` (rule, level, reliability, title, meaning, evidence and count) and `Summary` lines. A new field may be added without a new schema; a field that is renamed or removed raises it.
+`check --json` writes one object with `schema` (`savehealth-report/1`), `version`, `save` (file name, save version, player level, plugin count), `data` (the Data folder used), `documentsData` (the second plugin folder, or `null` when it wasn't used), `verdict`, `exitCode` and `rules`: one entry per rule with its `Findings` (rule, level, reliability, title, meaning, evidence and count) and `Summary` lines, and `pluginWarnings` (what the plugin reader warned about, such as a missing master; an empty list when there is nothing). Warnings about missing or damaged string files only leave out display names, so they are in the log, not in the report. A new field may be added without a new schema; a field that is renamed or removed raises it.
 
 ## Limits
 
@@ -280,9 +282,11 @@ Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
 - Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them.
-- When one of a plugin's masters is a light or medium plugin, or one the save doesn't list, and it is not in the `--data` folder (a Creation that is only in the Documents folder, for example), S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the text and JSON reports say `not checked` with the plugin and the master, and `solo` says it only in the log.
+- When one of a plugin's masters is a light or medium plugin, or one the save doesn't list, and it is not in the `--data` folder (a Creation that is only in the Documents folder, for example), S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the text and JSON reports say `not checked` with the plugin and the master. `solo` writes that line only to the log, but its report ends with the plugin reader's warning that names the master.
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Sam-Armor.esm`) loses that word too. It errs on the side of hiding.
-- `--redact` learns the character's name from the save and hides it as a whole word with the same capitals. In a file name or folder, the name stays visible when the save wasn't read (damaged, made by a newer game version, or not reached because `solo` stopped at the first save), when the name has only one or two letters, when it is written with other capitals, and when it touches an underscore, a letter or a digit (`Kestrel_saves`). Read the output before you share it.
+- `--redact` learns the character's name from the save and hides it as a whole word with the same capitals. The name stays visible when the save wasn't read (damaged, made by a newer game version, or not reached because `solo` stopped at the first save), when it is written with other capitals, and when it touches a letter or a digit.
+
+  Outside the paths of the run (what you give on the command line, the saves read and the Data folders), it also stays where an underscore touches it, and a name of one or two letters is hidden only where the tool prints it as the name. In a path, a name of one or two letters also stays next to an underscore in a save name the game wrote (there the underscore separates the game's own letters and numbers), and in a relative path that is only that name (`--reports Jo`) unless a `\` or `/` follows it. Read the output before you share it.
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.
 - When no quest stage is done, the reader reports no current stage ("stage -"); whether the game itself calls that 0 is not proven.

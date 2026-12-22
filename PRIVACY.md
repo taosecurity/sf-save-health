@@ -47,10 +47,17 @@ your Windows user name and your computer name in everything the tool writes: the
 report, the errors and the log. Plugin names, form IDs, quest names and locations stay, because they are what a report
 is for.
 
-The character's name is read from the save and hidden as a whole word with the same capitals. In a file name or folder,
-the name stays visible when the save wasn't read (damaged, made by a newer game version, or not reached because `solo`
-stopped at the first save), when the name has only one or two letters, when it is written with other capitals, and when
-it touches an underscore, a letter or a digit (`Kestrel_saves`). Read the output before you share it.
+The character's name is read from the save and hidden as a whole word with the same capitals. In the paths of a run
+(what you give on the command line, the saves read and the Data folders), it is also hidden where an underscore touches
+it (`Kestrel_saves`), and so is a name of one or two letters; your Windows user name and computer name are hidden next
+to an underscore there too.
+
+The character's name stays visible when the save wasn't read (damaged, made by a newer game version, or not reached
+because `solo` stopped at the first save), when it is written with other capitals, and when it touches a letter or a
+digit. Outside those paths it also stays where an underscore touches it, and a name of one or two letters is hidden only
+where the tool prints it as the name. In a path, a name of one or two letters also stays next to an underscore in a save
+name the game wrote, and in a relative path that is only that name unless a `\` or `/` follows it. Read the output
+before you share it.
 
 ## Personal data
 

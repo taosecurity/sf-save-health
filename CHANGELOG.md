@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.8.2 (unreleased)
+
+### Fixes
+
+- `--redact` now hides the character's name, the Windows user name and the computer name where they touch an underscore in a path, such as a folder named `Kestrel_saves`. 0.8.1 has this bug.
+- `--redact` now hides a character name of one or two letters where it stands as its own word in a folder or file name. 0.8.1 has this bug.
+- The text report no longer shows the plugin reader's warnings about string files that are missing or damaged; they only leave out display names, and they are in the log. 0.8.1 has this bug.
+- `check --json` and `solo` now show the plugin reader's other warnings, such as a missing master, as the text report does. In the JSON they are the new field `pluginWarnings`. Verdicts and exit codes are unchanged. 0.8.1 has this bug.
+- When a plugin folder, a plugin or the plugins file may not be read, the fix line now starts with the access rights instead of another program using it. 0.8.1 has this bug.
+- A save with an older header version and save version 153 is no longer called one from a newer game. Its fix line now says to load it in the current game and save it again. 0.8.1 has this bug.
+
+### Example
+
+A made-up save, `Kestrel_old.sfs`, in a folder `Kestrel_saves`, whose character is named Kestrel. 0.8.1 printed the name in its first line:
+
+    > sf-save-health check Kestrel_saves\Kestrel_old.sfs --data Data --redact
+    sf-save-health 0.8.1: Kestrel_old.sfs
+      <player>, level 3, Nowhere, playtime 0 days 1 hours 2 minutes, saved 2024-09-06 01:56 UTC
+
+0.8.2 prints:
+
+    sf-save-health 0.8.2: <player>_old.sfs
+      <player>, level 3, Nowhere, playtime 0 days 1 hours 2 minutes, saved 2024-09-06 01:56 UTC
+
+Both runs end with exit code 2, because the made-up save has a problem to report. Both outputs come from runs of the two builds on the same files.
+
 ## 0.8.1 (2026-12-22)
 
 ### What's new
