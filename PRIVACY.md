@@ -47,17 +47,25 @@ your Windows user name and your computer name in everything the tool writes: the
 report, the errors and the log. Plugin names, form IDs, quest names and locations stay, because they are what a report
 is for.
 
-The character's name is read from the save and hidden as a whole word with the same capitals. In the paths of a run
-(what you give on the command line, the saves read and the Data folders), it is also hidden where an underscore touches
-it (`Kestrel_saves`), and so is a name of one or two letters; your Windows user name and computer name are hidden next
-to an underscore there too.
+The character's name is read from the save and hidden as a whole word with the same capitals. Your profile folder, user
+name and computer name are hidden in any capitals. The longest name is hidden first, so a character's name that holds
+your user name is hidden as a whole. In the paths of a run (what you give on the command line, the saves read and the
+Data folders used), these names are also hidden where an underscore touches them (`Kestrel_saves`), so is a character
+name of one or two letters, and so are the names in a folder whose name starts with your profile folder's name.
 
-The character's name stays visible when the save wasn't read (damaged, made by a newer game version, or not reached
-because `solo` stopped at the first save), when it is written with other capitals, and when it touches a letter or a
-digit. Outside those paths it also stays where an underscore touches it, and a name of one or two letters is hidden only
-where the tool prints it as the name. In a path, a name of one or two letters also stays next to an underscore in a save
-name the game wrote, and in a relative path that is only that name unless a `\` or `/` follows it. Read the output
-before you share it.
+These are the known cases where a name stays visible. Read the output before you share it.
+
+- The character's name, when the save wasn't read (damaged, made by a newer game version, or not reached because `solo`
+  stopped at an earlier save), or when it is written with other capitals.
+- A character, user or computer name that touches a letter or a digit.
+- Outside the paths of the run, a name that an underscore touches.
+- A character name of one or two letters: outside the paths of the run it is hidden only where the tool prints it as the
+  name. In a path, it also stays next to an underscore in a save name the game wrote, and in a relative path that is only
+  that name unless a `\` or `/` follows it.
+- A Windows user name or computer name of one letter. Your profile folder is still hidden.
+- The log's `--data auto` lines, which name each folder searched for the game: in a folder that wasn't used, a name next
+  to an underscore, a name of one or two letters and the rest of a folder name that starts with your profile folder's
+  name stay.
 
 ## Personal data
 

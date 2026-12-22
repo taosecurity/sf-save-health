@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.8.3 (unreleased)
+
+### Fixes
+
+- With `--redact`, part of the character's name could stay readable when your Windows user name is a separate word of that name (a character `sam Kestrel` for the user `sam` printed `<user> Kestrel`). The whole name is now hidden.
+  - Joined with an underscore (`sam_Kestrel`, `Kestrel_sam`): a step back in 0.8.2, which has this bug. In a file or folder named just like the character, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 hid the whole name.
+  - Joined with a space or a hyphen: 0.8.2, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 have this bug. Older versions were not tried.
+  - If you shared a `--redact` report or log made with one of these versions, and your Windows user name is a word of your character's name, look at it again.
+- With `--redact`, a folder whose name starts with your profile folder's name (`C:\Users\sam_Kestrel` for the profile `C:\Users\sam`) showed the rest of its name in the log. It is now hidden in the paths of the run (Known limits in the README says where it still shows). 0.8.2, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 have this bug.
+- `solo --redact` could replace one character's saved report with another's, because both got the same file name once the names were hidden. When a name was hidden in the file name and the file exists, the report is now saved as `-2`, `-3` and so on. A second run for the same character is numbered too. 0.8.2, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 have this bug. If you kept `solo --redact` reports for more than one character in one folder, check that each file is the report you think it is.
+
+### Example
+
+Two made-up log-collector zips, `Kestrel.zip` and `Raven.zip`, hold the saves of the characters Kestrel and Raven. Both reports go to the same folder. With 0.8.2 (paths shortened):
+
+    > sf-save-health solo Kestrel.zip --data Data --redact
+    Report saved to ...\sf-save-health-reports\_player_.txt
+    > sf-save-health solo Raven.zip --data Data --redact
+    Report saved to ...\sf-save-health-reports\_player_.txt
+
+Kestrel's report is gone. With 0.8.3:
+
+    > sf-save-health solo Kestrel.zip --data Data --redact
+    Report saved to ...\sf-save-health-reports\_player_.txt
+    > sf-save-health solo Raven.zip --data Data --redact
+    Report saved to ...\sf-save-health-reports\_player_-2.txt
+
+Only the last line of each output is shown. All four runs end with exit code 0, and the lines come from runs of the two builds on the same files.
+
 ## 0.8.2 (2026-12-22)
 
 ### Fixes
