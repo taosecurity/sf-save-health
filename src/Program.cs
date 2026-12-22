@@ -18,7 +18,7 @@ if (args.Length < 2 || wantsHelp || wantsVersion)
     // An unknown first word (sf-save-health chek, or chek x.sfs --help) says so before the usage, as an unknown
     // command with more after it does. The first word is the user's own text (it can be a save path), so --redact
     // on the line hides it here too.
-    if (Array.IndexOf(args, "--redact") >= 0) Redact.Enable();
+    if (Array.IndexOf(args, "--redact") >= 0) Redact.Enable(args);
     // Commands are case-insensitive, the help and version words are not (as options), so a lone --VERSION or HELP
     // is named as unknown before the usage instead of failing with the usage alone.
     bool unknownCommand = args.Length >= 1 && args[0].ToLowerInvariant() is not ("check" or "solo")
@@ -53,7 +53,7 @@ if (args.Length < 2 || wantsHelp || wantsVersion)
 }
 
 var cl = new CommandLine(args);
-if (cl.Has("--redact")) Redact.Enable();
+if (cl.Has("--redact")) Redact.Enable(args);
 try
 {
     // The command name first (an unknown command is the error to report), then options the command doesn't know or

@@ -13,13 +13,23 @@ public static class Redact
     public const string Player = "<player>";
 
     static bool on;
-    static readonly List<(Regex Pattern, string With)> rules = [];
+    static readonly List<(Regex Pattern, string With)> profile = [], rules = [];
+
+    // The parts (folders and file names) of the paths this run uses, and the names to hide in them. A path may join a
+    // name to other words with an underscore (Kestrel_saves), which in other text marks an editor ID or a plugin name
+    // (Kestrel_Armor.esm), so the looser rule applies to these parts only.
+    static readonly HashSet<(string Text, bool Alone)> pathParts = [];
+    static readonly List<(string Word, string With, RegexOptions Case)> pathWords = [];
+    static List<(Regex Pattern, string With)>? pathRules;   // built from the two when first needed
 
     /// <summary>Starfield save names: Save12_143C1F9E M 536F6C6F _ ... (player ID, sex, the name in hex, then the rest).
     /// Some saves have "_" instead of the sex letter (Save3_143C1F9E_536F6C6F_...). The hex name is hidden even before
     /// the save is read.</summary>
     static readonly Regex SaveNameHex = new(@"(?<=(?:Save|Autosave|Quicksave|Exitsave)\d*_[0-9A-Fa-f]{8}[MFmf_]?)[0-9A-Fa-f]{2,}(?=_)",
         RegexOptions.CultureInvariant);
+
+    /// <summary>The start of a save name as the game writes it.</summary>
+    static readonly Regex SaveName = new(@"(?:Save|Autosave|Quicksave|Exitsave)\d*_[0-9A-Fa-f]{8}", RegexOptions.CultureInvariant);
 
     public static bool On => on;
 
@@ -33,7 +43,8 @@ public static class Redact
     public static void ExpectPlayers(int count) => expected = Math.Max(count, 1);
 
     /// <summary>Turns redaction on. Call before the log opens, so the log's first line is redacted too.</summary>
-    public static void Enable()
+    /// <param name="args">the command line; each word that isn't an option may be a path (<see cref="AddPath"/>)</param>
+    public static void Enable(params string[] args)
     {
         on = true;
         foreach (var dir in new[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetEnvironmentVariable("HOME") })
@@ -42,16 +53,35 @@ public static class Redact
                 string d = dir.TrimEnd('\\', '/');
                 // As written, with JSON's doubled backslashes (and its \uXXXX escapes), and with forward slashes.
                 foreach (var form in new[] { d, d.Replace("\\", "\\\\"), Json(d), d.Replace('\\', '/'), Json(d.Replace('\\', '/')) }.Distinct())
-                    AddRule(new Regex(Regex.Escape(form), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+                    AddRule(profile, new Regex(Regex.Escape(form), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
                         OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~");
             }
         AddWord(Environment.UserName, "<user>");
         AddWord(Environment.MachineName, "<computer>");
+        foreach (var a in args)
+            if (!a.StartsWith("--")) AddPath(a);
+    }
+
+    /// <summary>Hides names in the parts of this path too where they touch an underscore, and a character name of one or
+    /// two letters. The path is taken as given and in full, so the current folder is covered for a relative one.</summary>
+    public static void AddPath(string? path)
+    {
+        if (!on || string.IsNullOrWhiteSpace(path)) return;
+        bool file = File.Exists(path);
+        foreach (var form in new[] { path, Path.GetFullPath(path) })
+        {
+            var parts = form.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
+            // The name of a file that was read is also printed without its folder, and so is a path that has only one part.
+            for (int i = 0; i < parts.Length; i++)
+                pathParts.Add((parts[i], parts.Length == 1 || i == parts.Length - 1 && file));
+        }
+        pathRules = null;
     }
 
     /// <summary>Hides a character name read from a save wherever it appears as a whole word with the same capitals
     /// (names of 3 or more characters). Shorter names are hidden only where the tool prints the name on purpose
-    /// (<see cref="Name"/>), because replacing them everywhere would also hit ordinary words.</summary>
+    /// (<see cref="Name"/>) and in paths (<see cref="AddPath"/>), because replacing them everywhere would also hit
+    /// ordinary words.</summary>
     public static void AddPlayer(string? name)
     {
         if (!on) return;
@@ -62,6 +92,7 @@ public static class Redact
         // The name's hex code is hidden only inside save file names (SaveNameHex), so a form ID that happens to spell
         // the same hex digits stays.
         if (name.Length >= 3) AddWord(name, Player, RegexOptions.None);
+        else AddPathWord(name, Player, RegexOptions.None);
     }
 
     /// <summary>The name as the report prints it: <see cref="Player"/> when redacting.</summary>
@@ -71,8 +102,45 @@ public static class Redact
     public static string Apply(string text)
     {
         if (!on || string.IsNullOrEmpty(text)) return text;
+        // The profile folder first, so it becomes %USERPROFILE% rather than C:\Users\<user>. Then the path parts: the word
+        // rules would change a part that holds the name twice, and it would no longer match.
+        foreach (var (pattern, with) in profile) text = pattern.Replace(text, with);
+        foreach (var (pattern, with) in pathRules ??= PathRules()) text = pattern.Replace(text, with);
         foreach (var (pattern, with) in rules) text = pattern.Replace(text, with);
         return SaveNameHex.Replace(text, "<name>");
+    }
+
+    static List<(Regex, string)> PathRules()
+    {
+        const string NoWordBefore = @"(?<![\p{L}\p{N}_])", End = @"(?![\p{L}\p{N}_]|(?i:\.es[mpl]))";
+        var built = new List<(Regex, string)>();
+        foreach (var (text, alone) in pathParts.OrderByDescending(p => p.Text.Length))
+        {
+            string hidden = HideInPart(text);
+            if (hidden == text) continue;
+            // As written, and as the JSON report writes it (where the placeholders keep their < and >, as everywhere).
+            foreach (var (from, to) in new[] { (text, hidden), (Json(text), Json(hidden).Replace("\\u003C", "<").Replace("\\u003E", ">")) }.Distinct())
+            {
+                string part = Regex.Escape(from);
+                // A folder's name, or a part too short to be told from other text, counts only next to a \ or /.
+                built.Add((new Regex(alone && text.Length > 2 ? NoWordBefore + part + End
+                    : $@"(?<=[\\/]){part}{End}|{NoWordBefore}{part}(?=[\\/])", RegexOptions.CultureInvariant), to.Replace("$", "$$")));   // a $ in a folder name is only a $
+            }
+        }
+        return built;
+    }
+
+    /// <summary>One folder or file name with every name in it hidden where no letter or digit touches it. In a save name
+    /// as the game writes it, "_" separates the game's own letters and numbers, so there a name of one or two characters
+    /// must stand clear of underscores too. A drive letter (C:) stays.</summary>
+    static string HideInPart(string part)
+    {
+        foreach (var (word, with, caseOption) in pathWords)
+        {
+            string joined = word.Length < 3 && SaveName.IsMatch(part) ? "_" : "";
+            part = Regex.Replace(part, $@"(?<![\p{{L}}\p{{N}}{joined}]){Regex.Escape(word)}(?![\p{{L}}\p{{N}}{joined}:])", with, caseOption | RegexOptions.CultureInvariant);
+        }
+        return part;
     }
 
     /// <summary>Runs <paramref name="read"/>. With --redact, what it writes to stderr by itself (BuildKit prints its folder
@@ -96,34 +164,39 @@ public static class Redact
     {
         if (!on) return name;
         var bad = Path.GetInvalidFileNameChars().Concat(['<', '>']).ToHashSet();
-        return new string(Apply(name).Select(c => bad.Contains(c) ? '_' : c).ToArray());
+        return new string(Apply(HideInPart(name)).Select(c => bad.Contains(c) ? '_' : c).ToArray());
     }
 
     /// <summary>Turns redaction off and forgets every rule (for the unit tests, which share this static state).</summary>
     internal static void Reset()
     {
-        lock (rules) { rules.Clear(); on = false; expected = 1; added = 0; }
+        lock (rules) { profile.Clear(); rules.Clear(); pathParts.Clear(); pathWords.Clear(); pathRules = null; on = false; expected = 1; added = 0; }
     }
 
     static void AddWord(string? word, string with, RegexOptions caseOption = RegexOptions.IgnoreCase)
     {
         if (string.IsNullOrWhiteSpace(word) || word.Length < 2) return;
+        AddPathWord(word, with, caseOption);
         // As written, and as the JSON report writes it (System.Text.Json escapes non-ASCII and characters such as ' as \uXXXX).
         foreach (var form in new[] { word, Json(word) }.Distinct())
-            AddRule(new Regex(@"(?<![\p{L}\p{N}_])" + Regex.Escape(form) + @"(?![\p{L}\p{N}_])", caseOption | RegexOptions.CultureInvariant), with);
+            AddRule(rules, new Regex(@"(?<![\p{L}\p{N}_])" + Regex.Escape(form) + @"(?![\p{L}\p{N}_])", caseOption | RegexOptions.CultureInvariant), with);
+    }
+
+    static void AddPathWord(string word, string with, RegexOptions caseOption)
+    {
+        pathWords.Add((word, with, caseOption));
+        pathRules = null;
     }
 
     /// <summary>A string as the JSON report writes it, without the quotes (the serializer's default escaping).</summary>
     static string Json(string s) => JsonEncodedText.Encode(s).ToString();
 
-    static void AddRule(Regex pattern, string with)
+    static void AddRule(List<(Regex Pattern, string With)> to, Regex pattern, string with)
     {
         lock (rules)
         {
-            if (rules.Any(r => r.Pattern.ToString() == pattern.ToString())) return;
-            // Applied in the order added: Enable adds the profile folders before the user name, so a whole profile
-            // path becomes %USERPROFILE% rather than C:\Users\<user>.
-            rules.Add((pattern, with));
+            if (to.Any(r => r.Pattern.ToString() == pattern.ToString())) return;
+            to.Add((pattern, with));
         }
     }
 }

@@ -42,6 +42,7 @@ public sealed class SaveContext
         string full = System.IO.Path.GetFullPath(documentsData).TrimEnd('\\', '/');
         if (string.Equals(full, System.IO.Path.GetFullPath(dataDir).TrimEnd('\\', '/'),
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return null;
+        Redact.AddPath(full);
         Log.Write($"plugins are also looked for in {full} (after {dataDir})");
         return new GameData(full, language);
     }
@@ -56,6 +57,9 @@ public sealed class SaveContext
     /// <param name="documentsData">the Documents Data folder (tests; null: this user's real one)</param>
     public static SaveContext Open(string path, string dataDir, string language, string? documentsData = null)
     {
+        // Not always on the command line: solo's saves come out of the zip, and the Data folder may have been searched for.
+        Redact.AddPath(path);
+        Redact.AddPath(dataDir);
         if (!File.Exists(path)) throw new UserError($"no save file {path}", "check the path; saves end in .sfs");
         if (!Directory.Exists(dataDir)) throw new UserError($"no Data folder {dataDir}", "pass --data <your Starfield\\Data folder>");
         Log.Write($"reading {path} ({new FileInfo(path).Length:N0} bytes)");
