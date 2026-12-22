@@ -56,7 +56,15 @@ public class Release081Tests : IDisposable
             this.folder = folder;
             if (OperatingSystem.IsWindows()) Deny(AccessControlModification.Add);
             else File.SetUnixFileMode(folder, UnixFileMode.UserExecute);
-            Assert.Throws<UnauthorizedAccessException>(() => Directory.GetFiles(folder));
+        }
+
+        /// <summary>Whether this account can list a folder all the same, as the Windows account on GitHub's runner can.</summary>
+        public static bool HasNoEffect()
+        {
+            using var d = new TempDir();
+            using var _ = new Unlistable(d.Path);
+            try { Directory.GetFiles(d.Path); return true; }
+            catch (UnauthorizedAccessException) { return false; }
         }
 
         public void Dispose()
@@ -72,6 +80,17 @@ public class Release081Tests : IDisposable
             var acl = dir.GetAccessControl();
             acl.ModifyAccessRule(change, new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny), out _);
             dir.SetAccessControl(acl);
+        }
+    }
+
+    /// <summary>A test that needs <see cref="Unlistable"/>. Skipped only on Windows, and only for an account it has no effect on.</summary>
+    sealed class UnlistableFactAttribute : FactAttribute
+    {
+        static readonly bool CannotRun = OperatingSystem.IsWindows() && Unlistable.HasNoEffect();
+
+        public UnlistableFactAttribute()
+        {
+            if (CannotRun) Skip = "this Windows account can list a folder even when an access rule denies it, so the test can't make a folder that can't be listed";
         }
     }
 
@@ -93,7 +112,7 @@ public class Release081Tests : IDisposable
         Assert.Contains(q1.Summary, l => l.Contains("1 compared with their plugin versions"));   // read, not skipped
     }
 
-    [Fact]
+    [UnlistableFact]
     public void Redact_hides_names_in_the_plugin_readers_own_warning_too()
     {
         using var d = new TempDir();
@@ -144,7 +163,7 @@ public class Release081Tests : IDisposable
         Assert.Equal(1, Assert.Single(s3.Findings).Count);
     }
 
-    [Fact]
+    [UnlistableFact]
     public void Solo_names_a_plugin_folder_it_cannot_list()
     {
         using var d = new TempDir();
