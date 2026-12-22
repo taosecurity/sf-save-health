@@ -67,5 +67,6 @@ public static class Report
         verdict = Verdict(results),
         exitCode = ExitCode(results),
         rules = results,
+        pluginWarnings = PluginWarnings(ctx),
     }, new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter() } });
 }

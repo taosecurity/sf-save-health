@@ -8,7 +8,7 @@ namespace SaveHealth;
 /// (saves\before-* and saves\after-*). Runs every rule on both and reports only what is new in the after save.</summary>
 public static class Solo
 {
-    sealed record Side(SaveContext Ctx, List<RuleResult> Results, List<QuestRules.Snapshot> Quests, Bloat.Counts Bloat);
+    internal sealed record Side(SaveContext Ctx, List<RuleResult> Results, List<QuestRules.Snapshot> Quests, Bloat.Counts Bloat);
 
     /// <summary>Text = what the screen shows; FullText = the saved report (every quest change).</summary>
     public sealed record Outcome(string Text, string FullText, int ExitCode, string Verdict);
@@ -127,7 +127,7 @@ public static class Solo
         return new Side(ctx, results, quests, Rules.Bloat.Measure(ctx));
     }
 
-    static Outcome Compare(string label, Side a, Side b, int limit)
+    internal static Outcome Compare(string label, Side a, Side b, int limit)
     {
         var (ga, gb) = (a.Ctx.Save, b.Ctx.Save);
         if (!string.Equals(ga.PlayerName, gb.PlayerName, StringComparison.Ordinal))
@@ -204,6 +204,8 @@ public static class Solo
         int code = p2 > 0 ? 2 : w2 + n2 > 0 ? 1 : 0;
         sb.AppendLine();
         sb.AppendLine("Verdict: " + verdict);
+        // As at the end of check's report. Both saves are checked against the same plugins, so most warnings come twice.
+        foreach (var w in Report.PluginWarnings(a.Ctx).Union(Report.PluginWarnings(b.Ctx))) sb.AppendLine($"WARNING reading plugins: {w}");
         // The screen shows the first quest changes; the saved report has all of them.
         var shortList = changes.Take(show).ToList();
         if (changes.Count > show) shortList.Add($"  ... {changes.Count - show} more in the saved report (or use --limit N)");

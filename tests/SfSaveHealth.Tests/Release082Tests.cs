@@ -178,4 +178,47 @@ public class Release082Tests : IDisposable
         Assert.Contains("plugin data: MadeUpTown.esm: no MadeUpTown_en.strings", logged);
         Assert.Contains("plugin data: MadeUpCity.esm: can't read MadeUpCity_en.strings", logged);
     }
+
+    [Fact]
+    public void Check_json_lists_the_plugin_warnings_without_those_about_string_files()
+    {
+        using var d = new TempDir();
+        QuestPlugin(d.Path, "MadeUpTown.esm", localized: true);
+        QuestPlugin(d.Path, "MadeUpPatch.esm", master: "Kestrel.esm");
+        var ctx = Checked(d.Path, "MadeUpTown.esm", "MadeUpPatch.esm");
+
+        static string?[] Warnings(string json) =>
+            [.. System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("pluginWarnings").EnumerateArray().Select(w => w.GetString())];
+        string json = Report.Json(ctx, []);
+        Assert.Equal(["MadeUpPatch.esm: master Kestrel.esm isn't in the Data folder; counted as a full plugin"], Warnings(json));
+        Assert.Equal(0, System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("exitCode").GetInt32());
+        Assert.Empty(Warnings(Report.Json(Checked(d.Path, "MadeUpTown.esm"), [])));
+
+        Redact.Enable();
+        Redact.AddPlayer("Kestrel");
+        Assert.Equal(["MadeUpPatch.esm: master <player>.esm isn't in the Data folder; counted as a full plugin"], Warnings(Redact.Apply(json)));
+    }
+
+    [Fact]
+    public void Solo_lists_the_plugin_warnings_of_both_saves_once()
+    {
+        using var d = new TempDir();
+        QuestPlugin(d.Path, "MadeUpTown.esm", localized: true);
+        QuestPlugin(d.Path, "MadeUpPatch.esm", master: "GoneMaster.esm");
+        QuestPlugin(d.Path, "MadeUpBefore.esm", master: "GoneMaster.esm");
+        QuestPlugin(d.Path, "MadeUpAfter.esm", master: "GoneMaster.esm");
+        Solo.Side Side(params string[] plugins)
+        {
+            var ctx = Checked(d.Path, plugins);
+            return new Solo.Side(ctx, [], [], Bloat.Measure(ctx));
+        }
+
+        var o = Solo.Compare("made up", Side("MadeUpTown.esm", "MadeUpPatch.esm", "MadeUpBefore.esm"), Side("MadeUpTown.esm", "MadeUpPatch.esm", "MadeUpAfter.esm"), 10);
+
+        string[] expected = [.. new[] { "MadeUpPatch.esm", "MadeUpBefore.esm", "MadeUpAfter.esm" }
+            .Select(p => $"WARNING reading plugins: {p}: master GoneMaster.esm isn't in the Data folder; counted as a full plugin")];
+        Assert.Equal(expected, o.Text.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
+        Assert.Equal(expected, o.FullText.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
+        Assert.Equal((0, "Healthy: nothing new to worry about in the after save."), (o.ExitCode, o.Verdict));
+    }
 }
