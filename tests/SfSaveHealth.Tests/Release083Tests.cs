@@ -107,6 +107,31 @@ public class Release083Tests : IDisposable
         finally { Environment.SetEnvironmentVariable("HOME", old); }
     }
 
+    /// <summary>The profile folder isn't always named like the Windows user (sam.CONTOSO for sam in a domain, or a renamed
+    /// account). No part of its name shows in the paths of the run.</summary>
+    [Theory]
+    [InlineData("{0}.CONTOSO")]
+    [InlineData("Samke")]
+    public void Redact_hides_the_profile_folders_name_when_it_is_not_the_user_name(string form)
+    {
+        string? old = Environment.GetEnvironmentVariable("HOME");
+        string name = string.Format(form, User), profile = At("home", name);
+        (string Path, string Hidden)[] paths = [.. new[] { "_", " ", "-" }.Select(s => (At("home", $"{name}{s}Kestrel", "x.sfs"), At("home", $"<user>{s}<player>", "x.sfs"))),
+            (At("other", name, "x.sfs"), At("other", "<user>", "x.sfs")), (Path.Combine(profile, "x.sfs"), Path.Combine(Home, "x.sfs"))];
+        try
+        {
+            Environment.SetEnvironmentVariable("HOME", profile);
+            Redact.Enable(["check", .. paths.Select(p => p.Path)]);
+            Redact.AddPlayer("Kestrel");
+            foreach (var (path, hidden) in paths)
+            {
+                Assert.Equal(hidden, Redact.Apply(path));
+                Assert.Equal(hidden, JsonSerializer.Deserialize<string>(Redact.Apply(JsonSerializer.Serialize(path))));
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("HOME", old); }
+    }
+
     /// <summary>A made-up save that the whole program can read. <paramref name="step"/> makes two saves differ.</summary>
     static byte[] Save(string player, int step)
     {

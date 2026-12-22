@@ -52,6 +52,7 @@ public static class Redact
     public static void Enable(params string[] args)
     {
         on = true;
+        var users = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Environment.UserName };
         foreach (var dir in new[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetEnvironmentVariable("HOME") })
             if (dir is { Length: > 3 })
             {
@@ -60,6 +61,8 @@ public static class Redact
                 foreach (var form in Forms(d))
                     profile.Add((new Regex(Regex.Escape(form), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
                         OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~"));
+                // Not always the user name (sam.CONTOSO for sam in a domain): hiding only sam would leave the rest in a path.
+                if (name.Length > 1 && users.Add(name)) AddPathWord(name, "<user>", RegexOptions.IgnoreCase);
             }
         AddWord(Environment.UserName, "<user>");
         AddWord(Environment.MachineName, "<computer>");
