@@ -250,7 +250,7 @@ Reports are made to be shared, for example when you ask for help with a broken s
 
 The longest name is hidden first, so a character's name that holds your user name (`sam Kestrel` for the user `sam`) is hidden as a whole.
 
-The paths of a run are what you give on the command line, the saves read and the Data folders used. In them, these names are also hidden where an underscore touches them (`Kestrel_saves`), and so is a character name of one or two letters. A folder whose name starts with your profile folder's name (`C:\Users\sam_Kestrel`) has the names in it hidden there too, and so has your profile folder's name when it isn't your user name (`sam.CONTOSO`). Known limits says what stays visible.
+The paths of a run are what you give on the command line, the saves read and the Data folders used. In them, these names are also hidden where an underscore touches them (`Kestrel_saves`), and so is a character name of one or two letters. A folder whose name starts with your profile folder's name (`C:\Users\sam_Kestrel`) has the names in it hidden there too. When your profile folder isn't named like your user name (`sam.CONTOSO` for the user `sam`), its name is hidden in these paths as well. Known limits says what stays visible.
 
 Plugin names, form IDs, quest names and locations stay, because they are what a report is for.
 
