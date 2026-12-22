@@ -10,6 +10,7 @@
   - With the computer name (tried with a space): 0.8.2, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 have this bug.
   - If you shared a `--redact` report or log made with one of these versions, and your Windows user name or computer name is a word of your character's name, look at it again.
 - With `--redact`, a folder whose name starts with your profile folder's name (`C:\Users\sam_Kestrel` for the profile `C:\Users\sam`) showed the rest of its name in the reports and the log. It is now hidden in the paths of the run (Known limits in the README says where it still shows). 0.8.2, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 have this bug. If you shared a report or log that names such a folder, look at it again.
+- With `--redact`, the name of your profile folder stayed readable in other paths of the run when it isn't your Windows user name (`D:\Backup\sam.CONTOSO` for the user `sam` showed `CONTOSO`). It is now hidden there. 0.8.2 has this bug; older versions were not tried.
 - `solo --redact` could replace one character's saved report with another's, because both got the same file name once the names were hidden. When a name was hidden in the file name and the file exists, the report is now saved as `-2`, `-3` and so on. A second run for the same character is numbered too. 0.8.2, 0.8.1, 0.8.0, 0.7.5 and 0.7.4 have this bug. If you kept `solo --redact` reports for more than one character in one folder, check that each file is the report you think it is.
 
 ### Example

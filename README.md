@@ -250,7 +250,7 @@ Reports are made to be shared, for example when you ask for help with a broken s
 
 The longest name is hidden first, so a character's name that holds your user name (`sam Kestrel` for the user `sam`) is hidden as a whole.
 
-The paths of a run are what you give on the command line, the saves read and the Data folders used. In them, these names are also hidden where an underscore touches them (`Kestrel_saves`), and so is a character name of one or two letters. A folder whose name starts with your profile folder's name (`C:\Users\sam_Kestrel`) has the names in it hidden there too. Known limits says what stays visible.
+The paths of a run are what you give on the command line, the saves read and the Data folders used. In them, these names are also hidden where an underscore touches them (`Kestrel_saves`), and so is a character name of one or two letters. A folder whose name starts with your profile folder's name (`C:\Users\sam_Kestrel`) has the names in it hidden there too, and so has your profile folder's name when it isn't your user name (`sam.CONTOSO`). Known limits says what stays visible.
 
 Plugin names, form IDs, quest names and locations stay, because they are what a report is for.
 
@@ -295,6 +295,7 @@ Small things that are known and left as they are for now:
   - Outside the paths of the run, a name that an underscore touches, such as a plugin `Kestrel_Armor.esm`.
   - A character name of one or two letters: outside the paths of the run it is hidden only where the tool prints it as the name. In a path, it also stays next to an underscore in a save name the game wrote (there the underscore separates the game's own letters and numbers), and in a relative path that is only that name (`--reports Jo`) unless a `\` or `/` follows it.
   - A Windows user name or computer name of one letter. Your profile folder is still hidden.
+  - The name of your profile folder, when it isn't your Windows user name (`sam.CONTOSO` for the user `sam`), outside the paths of the run. Only the user name in it is hidden there. The profile folder itself is still hidden everywhere.
   - The log's `--data auto` lines, which name each folder searched for the game when you give no `--data`. A folder that wasn't used is not a path of the run: a name next to an underscore and a name of one or two letters stay there, and a folder whose name starts with your profile folder's name shows the rest (`%USERPROFILE%_Kestrel`).
 - `solo` with a mistyped zip name, on a PC where the automatic Data folder search finds nothing, reports the missing Data folder before the missing zip. Fix the zip name, or give `--data`.
 - `solo --limit` below 10 still shows up to 40 quest changes on the screen; the saved report has all of them either way.

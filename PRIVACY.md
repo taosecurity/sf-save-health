@@ -66,6 +66,8 @@ These are the known cases where a name stays visible. Read the output before you
   name. In a path, it also stays next to an underscore in a save name the game wrote, and in a relative path that is only
   that name unless a `\` or `/` follows it.
 - A Windows user name or computer name of one letter. Your profile folder is still hidden.
+- The name of your profile folder, when it isn't your Windows user name (`sam.CONTOSO` for the user `sam`), outside the
+  paths of the run. Only the user name in it is hidden there. The profile folder itself is still hidden everywhere.
 - The log's `--data auto` lines, which name each folder searched for the game: in a folder that wasn't used, a name next
   to an underscore, a name of one or two letters and the rest of a folder name that starts with your profile folder's
   name stay.
