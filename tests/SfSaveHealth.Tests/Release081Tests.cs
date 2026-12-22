@@ -122,4 +122,25 @@ public class Release081Tests : IDisposable
         Assert.Contains(Redact.Player, err.ToString());
         Assert.DoesNotContain("Kestrel", err.ToString());
     }
+
+    [Fact]
+    public void A_plugin_in_both_folders_is_read_from_Documents_by_the_quest_rules_and_from_Data_by_S3()
+    {
+        using var d = new TempDir();
+        string data = Path.Combine(d.Path, "Data"), docs = Path.Combine(d.Path, "Documents");
+        Directory.CreateDirectory(data);
+        Directory.CreateDirectory(docs);
+        QuestPlugin(data, "MadeUpBoth.esm", "DataCopy", 0x800);
+        QuestPlugin(docs, "MadeUpBoth.esm", "DocumentsCopy", 0x800, 0x801);
+        var ctx = DocumentsDataTests.Context(data, docs, ["MadeUpBoth.esm"],
+            [DocumentsDataTests.RunningQuest(0, "MadeUpBoth.esm"), DocumentsDataTests.RunningQuest(1, "MadeUpBoth.esm")], [1, 0, 0, 0, 1, 0, 0, 0]);
+
+        var quests = new List<QuestRules.Snapshot>();
+        QuestRules.Run(ctx, 10, quests);
+        Assert.Equal(["DocumentsCopy800 (MadeUpBoth.esm:800)", "DocumentsCopy801 (MadeUpBoth.esm:801)"], quests.Select(q => q.Label));
+
+        // 801 is only in the Documents copy, so S3, which reads the Data copy, reports that one form.
+        var s3 = Structure.Run(ctx, 10).Single(r => r.Rule == "S3");
+        Assert.Equal(1, Assert.Single(s3.Findings).Count);
+    }
 }
