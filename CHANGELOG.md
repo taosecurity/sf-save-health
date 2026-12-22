@@ -4,8 +4,8 @@
 
 ### Fixes
 
-- Rule S3 (forms that no longer exist) now checks a plugin whose light or medium master is only in `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations. 0.8.3 said `not checked` for such a plugin, so it could call a save healthy that uses forms the plugin no longer has. **S3 can now report a PROBLEM (exit code 2) on a save that 0.8.3 called healthy: if its report had a `not checked` line, check that save again.** 0.8.1, 0.8.2 and 0.8.3 have this bug. 0.8.0 instead called all such forms gone, also the ones the plugin still has.
-- When the Data folder's copy of a plugin couldn't be read and a good copy was in the Documents folder, S3 said the plugin's forms no longer exist (PROBLEM, exit code 2). It now says `not checked` with the reason. 0.8.0, 0.8.1, 0.8.2 and 0.8.3 have this bug.
+- Rule S3 (forms that no longer exist) now checks a plugin whose light or medium master is only in `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations. 0.8.3 said `not checked` for such a plugin, so it could call a save healthy that uses forms the plugin no longer has. **S3 can now report a PROBLEM (exit code 2) on a save that 0.8.3 called healthy: if its report had a `not checked` line, check that save again.** A `solo` report doesn't have that line: look for a `WARNING reading plugins` line that ends with `counted as a full plugin` (0.8.2 and 0.8.3; 0.8.1 has it only in the log). 0.8.1, 0.8.2 and 0.8.3 have this bug. 0.8.0 instead called all such forms gone, also the ones the plugin still has.
+- When the Data folder's copy of a plugin couldn't be read and a good copy was in the Documents folder, S3 said the plugin's forms no longer exist (PROBLEM, exit code 2). It now says `not checked` with the reason (Known limits in the README has a rare case that is left). 0.8.0, 0.8.1, 0.8.2 and 0.8.3 have this bug.
 - A save that your account may not read got a `fix:` line about another program using the file or a damaged save. The line now starts with the access rights. 0.8.0, 0.8.1, 0.8.2 and 0.8.3 have this bug.
 - `check --json --redact` could print invalid JSON when a plugin list line held the text of a JSON code such as `\u003Cplayer>`. 0.8.3 has this bug; 0.8.2, 0.8.1 and 0.8.0 do not.
 
@@ -16,7 +16,7 @@
 
 ### Correction to 0.8.3
 
-Four of 0.8.3's lines below say "older versions were not tried": the profile folder's name, the two `check --json --redact` faults and the two-letter user name. They have been tried since, and 0.7.4, 0.7.5, 0.8.0 and 0.8.1 have those faults too. If you shared a `--redact` JSON report made with 0.7.4 or a later version before 0.8.3, look at it again.
+Four of 0.8.3's lines below say "older versions were not tried": the profile folder's name, the two `check --json --redact` faults and the two-letter user name. They have been tried since, and 0.7.4, 0.7.5, 0.8.0 and 0.8.1 have those faults too. If you shared a `--redact` report (text or JSON) or log made with 0.7.4 or a later version before 0.8.3, look at it again: the profile folder's name and the two-letter user name could show in all three.
 
 ### Example
 
