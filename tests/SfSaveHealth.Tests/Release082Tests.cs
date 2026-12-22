@@ -172,7 +172,7 @@ public class Release082Tests : IDisposable
         Log.Close();
 
         // Fails too when the plugin reader words these warnings in another way.
-        Assert.Equal(["WARNING reading plugins: MadeUpPatch.esm: master GoneMaster.esm isn't in the Data folder; counted as a full plugin"],
+        Assert.Equal([$"WARNING reading plugins: MadeUpPatch.esm: master GoneMaster.esm isn't in {d.Path}; counted as a full plugin"],
             text.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
         string logged = File.ReadAllText(log);
         Assert.Contains("plugin data: MadeUpTown.esm: no MadeUpTown_en.strings", logged);
@@ -190,13 +190,13 @@ public class Release082Tests : IDisposable
         static string?[] Warnings(string json) =>
             [.. System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("pluginWarnings").EnumerateArray().Select(w => w.GetString())];
         string json = Report.Json(ctx, []);
-        Assert.Equal(["MadeUpPatch.esm: master Kestrel.esm isn't in the Data folder; counted as a full plugin"], Warnings(json));
+        Assert.Equal([$"MadeUpPatch.esm: master Kestrel.esm isn't in {d.Path}; counted as a full plugin"], Warnings(json));
         Assert.Equal(0, System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("exitCode").GetInt32());
         Assert.Empty(Warnings(Report.Json(Checked(d.Path, "MadeUpTown.esm"), [])));
 
         Redact.Enable();
         Redact.AddPlayer("Kestrel");
-        Assert.Equal(["MadeUpPatch.esm: master <player>.esm isn't in the Data folder; counted as a full plugin"], Warnings(Redact.Apply(json)));
+        Assert.Equal([$"MadeUpPatch.esm: master <player>.esm isn't in {Redact.Apply(d.Path)}; counted as a full plugin"], Warnings(Redact.Apply(json)));
     }
 
     [Fact]
@@ -216,7 +216,7 @@ public class Release082Tests : IDisposable
         var o = Solo.Compare("made up", Side("MadeUpTown.esm", "MadeUpPatch.esm", "MadeUpBefore.esm"), Side("MadeUpTown.esm", "MadeUpPatch.esm", "MadeUpAfter.esm"), 10);
 
         string[] expected = [.. new[] { "MadeUpPatch.esm", "MadeUpBefore.esm", "MadeUpAfter.esm" }
-            .Select(p => $"WARNING reading plugins: {p}: master GoneMaster.esm isn't in the Data folder; counted as a full plugin")];
+            .Select(p => $"WARNING reading plugins: {p}: master GoneMaster.esm isn't in {d.Path}; counted as a full plugin")];
         Assert.Equal(expected, o.Text.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
         Assert.Equal(expected, o.FullText.Split(Environment.NewLine).Where(l => l.Contains("WARNING")));
         Assert.Equal((0, "Healthy: nothing new to worry about in the after save."), (o.ExitCode, o.Verdict));

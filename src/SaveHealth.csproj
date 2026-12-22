@@ -17,7 +17,7 @@
     <ContinuousIntegrationBuild Condition="'$(Configuration)' == 'Release'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <!-- The parser: the public sf-save-reader (GPL-3.0), a git submodule in external\sf-save-reader pinned at v0.4.0 (it refuses a save that claims more than 8 times its size).
+  <!-- The parser: the public sf-save-reader (GPL-3.0), a git submodule in external\sf-save-reader pinned at v0.7.1 (it can look up a missing master's kind in a second folder).
        Clone with the recursive option of git clone (or run git submodule update with init) so this path exists. No copied code. -->
   <ItemGroup>
     <ProjectReference Include="..\external\sf-save-reader\SfsReader.csproj" />

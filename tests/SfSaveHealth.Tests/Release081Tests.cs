@@ -240,7 +240,7 @@ public class Release081Tests : IDisposable
 
         Assert.Equal(["madeupother.esm"], s3.Findings.Select(f => f.Key));   // a form that is really gone is still reported
         Assert.StartsWith("1 distinct", s3.Summary[0]);
-        Assert.Contains(s3.Summary, l => l == "not checked: MadeUpPatch.esm, 1 form(s) not found (master MadeUpCreation.esm isn't in the Data folder)");
+        Assert.Contains(s3.Summary, l => l == $"not checked: MadeUpPatch.esm, 1 form(s) not found (master MadeUpCreation.esm isn't in {data})");
 
         // With the master in the Data folder as well, the form is found and nothing is left unchecked.
         File.Copy(Path.Combine(docs, "MadeUpCreation.esm"), Path.Combine(data, "MadeUpCreation.esm"));
@@ -275,6 +275,6 @@ public class Release081Tests : IDisposable
         ctx.Save.Plugins[1] = ctx.Save.Plugins[1] with { Kind = "light" };
         var mixed = Structure.Run(ctx, 10).Single(r => r.Rule == "S3");
         Assert.Empty(mixed.Findings);
-        Assert.Contains(mixed.Summary, l => l == "not checked: MadeUpPatch.esm, 1 form(s) not found (master MadeUpLight.esm isn't in the Data folder)");
+        Assert.Contains(mixed.Summary, l => l == $"not checked: MadeUpPatch.esm, 1 form(s) not found (master MadeUpLight.esm isn't in {data})");
     }
 }
