@@ -86,11 +86,12 @@ public static class ModList
             s1.Add("That's a lot: this list probably belongs to a different Vortex profile than the one this save was made with.");
 
         // M2: turned on in the list, file not installed (the game skips it without a word).
-        var m2 = list.Entries.Where(e => e.Active && !ctx.HasPlugin(e.Name)).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(n => new Finding("M2", Level.Warning, Reliability.Exact, n.ToLowerInvariant(), $"turned on but not installed: {n}",
+        var missing = list.Entries.Where(e => e.Active && !ctx.HasPlugin(e.Name)).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var m2 = missing.Select(n => new Finding("M2", Level.Warning, Reliability.Exact, n.ToLowerInvariant(), $"turned on but not installed: {n}",
                 "The list turns this plugin on, but its file isn't in the Data folder, so the game skips it. Is the mod deployed, or is --data the right folder?", []))
             .ToList();
-        foreach (var f in m2) Log.Write($"M2 {f.Key}: active in the list, not in Data");
+        // The name as the list writes it, not the lower-case Key: --redact hides a character's name only with its own capitals.
+        foreach (var n in missing) Log.Write($"M2 {n}: active in the list, not in Data");
 
         return [new RuleResult("M1", "Plugins in the save that the plugin list doesn't load", m1, s1),
                 new RuleResult("M2", "Plugins the list turns on that aren't installed", m2, [$"{m2.Count} found"])];

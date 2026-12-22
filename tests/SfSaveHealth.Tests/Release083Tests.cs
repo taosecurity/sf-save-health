@@ -159,6 +159,21 @@ public class Release083Tests : IDisposable
         Assert.Equal(Run("check", save, "--data", data, "--json").Split('\n').Length, json.Split('\n').Length);
     }
 
+    /// <summary>The log names a plugin that isn't installed as the list writes it. In lower case, a character's name in it stayed
+    /// readable.</summary>
+    [Fact]
+    public void Redact_hides_the_character_name_in_the_logs_line_for_a_plugin_that_is_not_installed()
+    {
+        using var d = new TempDir();
+        string data = Directory.CreateDirectory(Path.Combine(d.Path, "Data")).FullName, log = Path.Combine(d.Path, "x.log");
+        new StarfieldMod(ModKey.FromFileName("Starfield.esm"), StarfieldRelease.Starfield).WriteToBinary(Path.Combine(data, "Starfield.esm"));
+        string save = d.File("x.sfs", Save("Kestrel", 1)), list = d.File("Plugins.txt", "*Kestrel Armor.esm\r\n"u8.ToArray());
+        Run("check", save, "--data", data, "--plugins", list, "--redact", "--log", log);
+        string logged = File.ReadAllText(log);
+        Assert.Contains("M2 <player> Armor.esm: active in the list, not in Data", logged);
+        Assert.DoesNotContain("kestrel", logged, StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Only a character's name of one or two letters stays next to an underscore in a save name the game wrote. The
     /// profile folder's name stands in for a user name of two letters, because a test can't choose the user name.</summary>
     [Fact]
