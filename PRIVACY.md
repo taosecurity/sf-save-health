@@ -59,6 +59,8 @@ These are the known cases where a name stays visible. Read the output before you
   stopped first: a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or
   an earlier save that `solo` couldn't read), or when it is written with other capitals.
 - A character, user or computer name that touches a letter or a digit.
+- The rest of a folder name that starts with your profile folder's name and goes on with a letter or a digit
+  (`C:\Users\samantha` shows as `%USERPROFILE%antha` for the profile `C:\Users\sam`).
 - The start of a name in a path you give in Windows' short form, where a long name is cut (`C:\Users\SAMKES~1`).
   `%TEMP%` can hold such a path. Give the long path instead.
 - Outside the paths of the run, a name that an underscore touches.

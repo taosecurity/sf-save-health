@@ -291,6 +291,7 @@ Small things that are known and left as they are for now:
   - The character's name is read from the save, so it stays visible (in the save's file name or folder, for example) when the save wasn't read: damaged, made by a newer game version, or not reached because the run stopped first (a mistyped option or path, a missing file or folder, the same save twice or an exit save for `solo`, or an earlier save that `solo` couldn't read).
   - The character's name written with other capitals (`KESTREL.sfs` for Kestrel).
   - A character, user or computer name that touches a letter or a digit (`MyKestrel.sfs`, `sam2`).
+  - The rest of a folder name that starts with your profile folder's name and goes on with a letter or a digit. For the profile `C:\Users\sam`, another account's folder `C:\Users\samantha` shows as `%USERPROFILE%antha`, which is not a folder in your profile.
   - A path you give in Windows' short form, where a long name is cut (`C:\Users\SAMKES~1`): the start of the name stays. `%TEMP%` can hold such a path. Give the long path instead.
   - Outside the paths of the run, a name that an underscore touches, such as a plugin `Kestrel_Armor.esm`.
   - A character name of one or two letters: outside the paths of the run it is hidden only where the tool prints it as the name. In a path, it also stays next to an underscore in a save name the game wrote (there the underscore separates the game's own letters and numbers), and in a relative path that is only that name (`--reports Jo`) unless a `\` or `/` follows it.
