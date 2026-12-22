@@ -123,7 +123,10 @@ catch (OptionTableError e)
 }
 catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException)
 {
-    BestEffort(() => Console.Error.WriteLine(Redact.Apply($"error reading {(args[1].StartsWith("--") ? "a save" : args[1])}: {e.Message}\n  fix: if the file is in use (the game or Vortex), close it and try again; if the save is damaged, try another save")));
+    // A save this account may not read isn't in use or damaged: the access rights come first, as for plugins and folders.
+    string fix = e is UnauthorizedAccessException ? IoErrors.Unreadable("the save", args[1], e).Fix
+        : "if the file is in use (the game or Vortex), close it and try again; if the save is damaged, try another save";
+    BestEffort(() => Console.Error.WriteLine(Redact.Apply($"error reading {(args[1].StartsWith("--") ? "a save" : args[1])}: {e.Message}\n  fix: {fix}")));
     Log.Write($"error: {e}");
     return 3;
 }

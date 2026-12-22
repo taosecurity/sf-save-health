@@ -1,3 +1,6 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Mutagen.Bethesda.Plugins;
 using Mutagen.Bethesda.Starfield;
 using SaveHealth;
@@ -123,5 +126,80 @@ public class Release084Tests : IDisposable
         var read = S3(Open(data, docs, Light, 0x01000800, 0x02000900));
         Assert.Equal(["madeupother.esm"], read.Findings.Select(f => f.Key));
         Assert.DoesNotContain(read.Summary, l => l.StartsWith("not checked"));
+    }
+
+    /// <summary>A test that needs a file this account may not read. Skipped only on Windows, and only for an account the
+    /// access rule has no effect on.</summary>
+    sealed class UnreadableFactAttribute : FactAttribute
+    {
+        static readonly bool CannotRun = OperatingSystem.IsWindows() && ReadableWhenDenied();
+
+        public UnreadableFactAttribute()
+        {
+            if (CannotRun) Skip = "this Windows account can read a file even when an access rule denies it, so the test can't make a save that can't be read";
+        }
+
+        static bool ReadableWhenDenied()
+        {
+            using var d = new TempDir();
+            string file = d.File("x", [1]);
+            using var _ = new Unreadable(file);
+            try { File.ReadAllBytes(file); return true; }
+            catch (UnauthorizedAccessException) { return false; }
+        }
+    }
+
+    /// <summary>Takes away the right to read a file until disposed.</summary>
+    sealed class Unreadable : IDisposable
+    {
+        readonly string file;
+
+        public Unreadable(string file)
+        {
+            this.file = file;
+            if (OperatingSystem.IsWindows()) Deny(AccessControlModification.Add);
+            else File.SetUnixFileMode(file, UnixFileMode.None);
+        }
+
+        public void Dispose()
+        {
+            if (OperatingSystem.IsWindows()) Deny(AccessControlModification.Remove);
+            else File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+
+        [SupportedOSPlatform("windows")]
+        void Deny(AccessControlModification change)
+        {
+            var info = new FileInfo(file);
+            var acl = info.GetAccessControl();
+            acl.ModifyAccessRule(change, new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ReadData, AccessControlType.Deny), out _);
+            info.SetAccessControl(acl);
+        }
+    }
+
+    /// <summary>Runs the whole program as the command line does: its exit code, stdout and stderr.</summary>
+    static (int Code, string Out, string Error) Run(params string[] args)
+    {
+        Redact.Reset();
+        var (oldOut, oldErr) = (Console.Out, Console.Error);
+        StringWriter output = new(), error = new();
+        Console.SetOut(output);
+        Console.SetError(error);
+        try { return ((int)typeof(Redact).Assembly.EntryPoint!.Invoke(null, [args])!, output.ToString(), error.ToString()); }
+        finally { Console.SetOut(oldOut); Console.SetError(oldErr); }
+    }
+
+    [UnreadableFact]
+    public void A_save_this_account_may_not_read_gets_a_fix_line_that_starts_with_the_access_rights()
+    {
+        using var _ = temp;
+        string data = Folder("Data"), save = temp.File("locked.sfs", [1, 2, 3]);
+        using var locked = new Unreadable(save);
+
+        var (code, _, error) = Run("check", save, "--data", data);
+
+        Assert.Equal(3, code);
+        Assert.StartsWith($"error reading {save}: ", error);
+        Assert.Contains("fix: check that you may read the save (its access rights)", error);
     }
 }
