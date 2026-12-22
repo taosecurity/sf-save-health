@@ -14,7 +14,7 @@ public static class Redact
 
     static bool on;
     static readonly List<(Regex Pattern, string With)> profile = [];
-    static readonly List<string> profileNames = [];   // the last part of each profile folder
+    static readonly List<(string Name, string Parent)> profileNames = [];   // the last part of each profile folder, and a pattern for the folder it is in
 
     // The names to hide in any text, the longest first: a character's name can hold the Windows user name (Sam Kestrel for
     // the user sam), and hiding the user name first would leave the rest of it readable.
@@ -55,10 +55,9 @@ public static class Redact
         foreach (var dir in new[] { Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetEnvironmentVariable("HOME") })
             if (dir is { Length: > 3 })
             {
-                string d = dir.TrimEnd('\\', '/');
-                profileNames.Add(Path.GetFileName(d));
-                // As written, with JSON's doubled backslashes (and its \uXXXX escapes), and with forward slashes.
-                foreach (var form in new[] { d, d.Replace("\\", "\\\\"), Json(d), d.Replace('\\', '/'), Json(d.Replace('\\', '/')) }.Distinct())
+                string d = dir.TrimEnd('\\', '/'), name = Path.GetFileName(d);
+                profileNames.Add((name, string.Join('|', Forms(d[..^name.Length]).Select(Regex.Escape))));
+                foreach (var form in Forms(d))
                     profile.Add((new Regex(Regex.Escape(form), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
                         OperatingSystem.IsWindows() ? "%USERPROFILE%" : "~"));
             }
@@ -67,6 +66,10 @@ public static class Redact
         foreach (var a in args)
             if (!a.StartsWith("--")) AddPath(a);
     }
+
+    /// <summary>A folder as written, with JSON's doubled backslashes (and its \uXXXX escapes), and with forward slashes.</summary>
+    static IEnumerable<string> Forms(string d) =>
+        new[] { d, d.Replace("\\", "\\\\"), Json(d), d.Replace('\\', '/'), Json(d.Replace('\\', '/')) }.Distinct();
 
     /// <summary>Hides names in the parts of this path too where they touch an underscore, and a character name of one or
     /// two letters. The path is taken as given and in full, so the current folder is covered for a relative one.</summary>
@@ -109,8 +112,8 @@ public static class Redact
     {
         if (!on || string.IsNullOrEmpty(text)) return text;
         // The profile folder first, so it becomes %USERPROFILE% rather than C:\Users\<user>. Then the path parts: the word
-        // rules would change a part that holds the name twice, and it would no longer match. Only a part that starts with
-        // the profile folder's name and goes on (C:\Users\sam_Kestrel) comes before it, or the rest of that part would stay.
+        // rules would change a part that holds the name twice, and it would no longer match. Only a folder beside the profile
+        // folder whose name starts with the same name (C:\Users\sam_Kestrel) comes before it, or the rest of that name would stay.
         var parts = pathRules ??= PathRules();
         foreach (var (pattern, with, first) in parts) if (first) text = pattern.Replace(text, with);
         foreach (var (pattern, with) in profile) text = pattern.Replace(text, with);
@@ -127,14 +130,15 @@ public static class Redact
         {
             string hidden = HideInPart(text);
             if (hidden == text) continue;
-            bool first = profileNames.Any(n => text.Length > n.Length && text.StartsWith(n, StringComparison.OrdinalIgnoreCase));
+            string beside = string.Join('|', profileNames.Where(n => text.Length > n.Name.Length && text.StartsWith(n.Name, StringComparison.OrdinalIgnoreCase)).Select(n => n.Parent));
             // As written, and as the JSON report writes it (where the placeholders keep their < and >, as everywhere).
             foreach (var (from, to) in new[] { (text, hidden), (Json(text), Json(hidden).Replace("\\u003C", "<").Replace("\\u003E", ">")) }.Distinct())
             {
-                string part = Regex.Escape(from);
+                string part = Regex.Escape(from), with = to.Replace("$", "$$");   // a $ in a folder name is only a $
+                if (beside != "") built.Add((new Regex($"(?<=(?i:{beside})){part}{End}", RegexOptions.CultureInvariant), with, true));
                 // A folder's name, or a part too short to be told from other text, counts only next to a \ or /.
                 built.Add((new Regex(alone && text.Length > 2 ? NoWordBefore + part + End
-                    : $@"(?<=[\\/]){part}{End}|{NoWordBefore}{part}(?=[\\/])", RegexOptions.CultureInvariant), to.Replace("$", "$$"), first));   // a $ in a folder name is only a $
+                    : $@"(?<=[\\/]){part}{End}|{NoWordBefore}{part}(?=[\\/])", RegexOptions.CultureInvariant), with, false));
             }
         }
         return built;

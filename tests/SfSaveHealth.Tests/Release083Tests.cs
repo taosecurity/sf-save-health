@@ -84,6 +84,29 @@ public class Release083Tests : IDisposable
         finally { Environment.SetEnvironmentVariable("HOME", old); }
     }
 
+    /// <summary>Only a folder right beside the profile folder is hidden before it. Anywhere else the longest part comes first,
+    /// and a folder above the profile folder doesn't stop it from being hidden.</summary>
+    [Fact]
+    public void Redact_hides_a_folder_that_starts_with_the_profile_folders_name_early_only_beside_the_profile_folder()
+    {
+        string? old = Environment.GetEnvironmentVariable("HOME");
+        string above = $"{User}_home", profile = At(above, User), ends = At($"Kestrel_2 {User}_Kestrel", $"{User}_Kestrel", "x.sfs");
+        string save = Path.Combine(profile, "Saves", "x.sfs"), beside = At(above, $"{User}_Kestrel", "x.sfs");
+        try
+        {
+            Environment.SetEnvironmentVariable("HOME", profile);
+            Redact.Enable("solo", ends, save, beside);
+            Redact.AddPlayer("Kestrel");
+            foreach (var (path, hidden) in new[] { (ends, At("<player>_2 <user>_<player>", "<user>_<player>", "x.sfs")), (save, Path.Combine(Home, "Saves", "x.sfs")),
+                (beside, At("<user>_home", "<user>_<player>", "x.sfs")) })
+            {
+                Assert.Equal(hidden, Redact.Apply(path));
+                Assert.Equal(hidden, JsonSerializer.Deserialize<string>(Redact.Apply(JsonSerializer.Serialize(path))));
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("HOME", old); }
+    }
+
     /// <summary>A made-up save that the whole program can read. <paramref name="step"/> makes two saves differ.</summary>
     static byte[] Save(string player, int step)
     {
