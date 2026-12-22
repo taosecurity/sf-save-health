@@ -24,7 +24,7 @@ sf-save-health runs on your own computer. It collects no data and sends nothing 
 ## What it writes
 
 It prints its report to the console. `check --json` prints the report as JSON on the console. Nothing else is written
-unless you ask:
+unless you ask, apart from the temporary copies on Linux in the last point:
 
 - `solo` saves its full report as a text file in the folder you give with `--reports`, or in `sf-save-health-reports`
   in the current folder.
@@ -32,6 +32,9 @@ unless you ask:
   `--verbose` prints the same lines on the console instead.
 - `solo` with a zip unpacks the two saves into a temporary folder (`%TEMP%\sf-save-health-solo-...`) and removes it
   when it ends. A file that another program holds open can stay behind; the log says so.
+- On Linux only: when a plugin's file name or its `Strings` folder is spelled with other upper and lower case letters
+  than expected, that plugin's loose string tables are copied into a temporary folder (`buildkit-strings-...`), which
+  is removed when the quest checks end. If the tool is stopped before that, the folder stays behind.
 
 The report, the JSON and the log name the save file, the character's name, the plugins in your load order, your
 quests and the folders it used. They can also include your Windows user name and your computer name. Without

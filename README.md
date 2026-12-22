@@ -268,9 +268,9 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 
 ## Limits
 
-- Read-only: it opens saves for reading only and writes only the files you ask for (`--log`, and `solo`'s report in `--reports`). It doesn't use the network.
+- Read-only: it opens saves for reading only and writes only the files you ask for (`--log`, and `solo`'s report in `--reports`), apart from temporary copies it deletes again ([PRIVACY.md](PRIVACY.md) lists them). It doesn't use the network.
 - It reads saves written by Starfield 1.16.244 (header version 27, save version 153). Other save versions are refused with exit code 3, because their layout may differ. A save from an older game version says to load it in the current game and save it again; a newer one says the game has probably been updated, so look for a newer release.
-- It checks against the plugins in one Data folder. Under Mod Organizer 2, run it from MO2 (above).
+- It checks against the plugins in the `--data` folder and, when that folder exists, in `Documents\My Games\Starfield\Data` (see Where saves and plugins are). Rule S3 reads only the `--data` folder. Under Mod Organizer 2, run it from MO2 (above).
 - It doesn't check Papyrus script data yet, and it doesn't run the game's scripts: a quest the save calls "running" may still be starting.
 - It doesn't repair saves. To remove leftovers from a bloated save, see the advice in rule B1's finding, and always keep a backup of the save.
 

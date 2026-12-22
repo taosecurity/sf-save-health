@@ -13,7 +13,7 @@
 - `--redact` now also hides names and paths in the warnings the plugin reader prints itself.
 - When `solo` can't list a plugin folder, the error names that folder instead of saying it couldn't read a save.
 - The error for an unsupported save version now says which versions are supported as "header version 27, save version 153".
-- PRIVACY.md now says that the quest checks also read the plugins in `Documents\My Games\Starfield\Data`. It said the tool only looks at which plugins are there. The tool itself didn't change here.
+- PRIVACY.md now says that the quest checks also read the plugins in `Documents\My Games\Starfield\Data`. It said the tool only looks at which plugins are there. README.md and AGENTS.md no longer say that the tool checks against one Data folder. PRIVACY.md and AGENTS.md now name the temporary copies of string tables it can make on Linux. The tool itself didn't change here.
 
 ### Example
 

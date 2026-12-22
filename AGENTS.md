@@ -82,7 +82,7 @@ What to expect: each command exits 0, 1 or 2 when the check ran (section 7). Exi
 - `--data <folder>|auto`: the game's Data folder. With no `--data`, or with `--data auto`: the `STARFIELD_DATA` environment variable, then every Steam library, then `<drive>:\XboxGames\Starfield\Content\Data`. The first folder that holds `Starfield.esm` is used.
 - `--plugins <file>` (check only): the game's `%LOCALAPPDATA%\Starfield\Plugins.txt` or a Vortex export of it. A modlist JSON is refused.
 - Output: the text report on stdout; with `--json`, one JSON object (`schema` `savehealth-report/1`, `version`, `save`, `data`, `verdict`, `exitCode`, `rules`). Errors and `--verbose` lines go to stderr.
-- Files written: `--log <file>` (appended to), and `solo`'s full report, `<name>.txt` in `--reports <folder>` (default `sf-save-health-reports` in the current folder; the folder, given or default, is created if needed). `solo` with a zip unpacks the two saves to a temporary folder and deletes it afterwards. Nothing else.
+- Files written: `--log <file>` (appended to), and `solo`'s full report, `<name>.txt` in `--reports <folder>` (default `sf-save-health-reports` in the current folder; the folder, given or default, is created if needed). `solo` with a zip unpacks the two saves to a temporary folder and deletes it afterwards. On Linux, a plugin's string tables may be copied to a temporary folder (`buildkit-strings-...`), deleted when the quest checks end. Nothing else.
 
 ## 7. Exit codes
 
@@ -103,7 +103,7 @@ No log file unless asked for. If the `--log` file can't be written during a run 
 
 1. It never changes, moves or locks a save, never uploads anything and doesn't use the network.
 2. Only saves written by Starfield 1.16.244 (header version 27, save version 153) are checked; others exit 3. Loading an old save in the current game and saving again makes a supported save. A save from an older game version gets that advice in the error's `fix:` line; a newer one is told the game has probably been updated.
-3. It checks against one Data folder. Under Mod Organizer 2, run it from MO2 as an MO2 executable, or the mods' plugins are not seen and every mod looks missing.
+3. It checks against the `--data` folder and, when that folder exists, the user's own `Documents\My Games\Starfield\Data`, where Steam keeps downloaded Creations. A plugin in either one counts as installed, also when `--data` names a test folder, and there is no option to turn the second folder off. Rule S3 reads only the `--data` folder. Under Mod Organizer 2, run it from MO2 as an MO2 executable, or the mods' plugins are not seen and every mod looks missing.
 4. Papyrus script data (orphaned scripts, stuck stacks) is not checked yet. Rules Q4, Q5 and B1 are heuristics and can raise false alarms; say so when you report them.
 5. `--redact` hides names and paths, not plugin names, form IDs, quest names or locations.
 6. Don't tell a player a save is "safe" from exit code 0 alone: report what was checked and what wasn't (the last lines of the report).
