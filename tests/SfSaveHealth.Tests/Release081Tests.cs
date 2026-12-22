@@ -234,7 +234,9 @@ public class Release081Tests : IDisposable
         string[] plugins = ["MadeUpCreation.esm", "MadeUpPatch.esm", "MadeUpOther.esm"];
         SfsReader.ChangeRecord[] records = [DocumentsDataTests.RunningQuest(0, "MadeUpPatch.esm"), DocumentsDataTests.RunningQuest(1, "MadeUpOther.esm")];
 
-        var s3 = Structure.Run(DocumentsDataTests.Context(data, docs, plugins, records), 10).Single(r => r.Rule == "S3");
+        var ctx = DocumentsDataTests.Context(data, docs, plugins, records);
+        ctx.Save.Plugins[0] = ctx.Save.Plugins[0] with { Kind = "light" };
+        var s3 = Structure.Run(ctx, 10).Single(r => r.Rule == "S3");
 
         Assert.Equal(["madeupother.esm"], s3.Findings.Select(f => f.Key));   // a form that is really gone is still reported
         Assert.StartsWith("1 distinct", s3.Summary[0]);
@@ -245,5 +247,34 @@ public class Release081Tests : IDisposable
         var both = Structure.Run(DocumentsDataTests.Context(data, docs, plugins, records), 10).Single(r => r.Rule == "S3");
         Assert.Equal(["madeupother.esm"], both.Findings.Select(f => f.Key));
         Assert.DoesNotContain(both.Summary, l => l.StartsWith("not checked"));
+    }
+
+    /// <summary>The reader counts a master it can't see as a full plugin. For a master that is one, that is right, so a form
+    /// the plugin doesn't have is still reported as gone.</summary>
+    [Fact]
+    public void S3_still_calls_forms_gone_when_the_master_outside_the_Data_folder_is_a_full_plugin()
+    {
+        using var d = new TempDir();
+        string data = Path.Combine(d.Path, "Data"), docs = Path.Combine(d.Path, "Documents");
+        Directory.CreateDirectory(data);
+        Directory.CreateDirectory(docs);
+        string patch = Path.Combine(data, "MadeUpPatch.esm");
+        QuestPlugin(data, "MadeUpPatch.esm", "MadeUpQuest", 0x900);
+        AddHeaderField(patch, [.. "MAST"u8, 15, 0, .. "MadeUpFull.esm\0"u8, .. "DATA"u8, 8, 0, .. new byte[8]]);
+        string[] plugins = ["MadeUpFull.esm", "MadeUpLight.esm", "MadeUpPatch.esm"];
+        SfsReader.ChangeRecord[] records = [DocumentsDataTests.RunningQuest(0, "MadeUpPatch.esm")];
+
+        var s3 = Structure.Run(DocumentsDataTests.Context(data, docs, plugins, records), 10).Single(r => r.Rule == "S3");
+
+        Assert.Equal(["madeuppatch.esm"], s3.Findings.Select(f => f.Key));
+        Assert.DoesNotContain(s3.Summary, l => l.StartsWith("not checked"));
+
+        // With a light master out of sight as well, the plugin can't be checked, and only that master is named.
+        AddHeaderField(patch, [.. "MAST"u8, 16, 0, .. "MadeUpLight.esm\0"u8, .. "DATA"u8, 8, 0, .. new byte[8]]);
+        var ctx = DocumentsDataTests.Context(data, docs, plugins, records);
+        ctx.Save.Plugins[1] = ctx.Save.Plugins[1] with { Kind = "light" };
+        var mixed = Structure.Run(ctx, 10).Single(r => r.Rule == "S3");
+        Assert.Empty(mixed.Findings);
+        Assert.Contains(mixed.Summary, l => l == "not checked: MadeUpPatch.esm, 1 form(s) not found (master MadeUpLight.esm isn't in the Data folder)");
     }
 }

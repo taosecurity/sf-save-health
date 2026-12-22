@@ -15,7 +15,7 @@ public static class Structure
             .Concat(body.Records.SelectMany(r => r.References.Select(x => new Use(x, r, true))))
             .Where(u => !u.Form.IsNull && !u.Form.IsCreated).ToList();
         Log.Write($"structure: {body.Records.Count} change records, {uses.Count(u => u.IsReference)} references to plugin forms, {g.Plugins.Count} plugins");
-        return [S1(ctx, uses), S2(game, uses, limit), S3(game, uses, limit)];
+        return [S1(ctx, uses), S2(game, uses, limit), S3(ctx, uses, limit)];
     }
 
     static RuleResult S1(SaveContext ctx, List<Use> uses)
@@ -56,8 +56,9 @@ public static class Structure
         return new RuleResult("S2", "Form IDs that point past the save's plugin list", findings, [$"{unresolved.Count:N0} found"]);
     }
 
-    static RuleResult S3(GameData game, List<Use> uses, int limit)
+    static RuleResult S3(SaveContext ctx, List<Use> uses, int limit)
     {
+        var game = ctx.Game;
         foreach (var grp in uses.Where(u => game.HasPlugin(u.Form.Plugin)).GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase))
             game.Load(grp.Key, grp.Select(u => u.Form.LocalId).Distinct(), warnMissing: false);
         var gone = uses.Where(u => game.HasPlugin(u.Form.Plugin) && game.Get(u.Form) is null).ToList();
@@ -66,13 +67,17 @@ public static class Structure
         gone = gone.Except(engine).ToList();
         // A plugin with a master the reader can't see in the --data folder (a Creation that is only in the Documents folder,
         // say): the reader counts that master as a full plugin (its warning says so), so when it is a light or medium one,
-        // it takes the plugin's own forms for a master's. Such a plugin's forms can't be called gone.
+        // it takes the plugin's own forms for a master's. Such a plugin's forms can't be called gone. A master the save lists
+        // as a full plugin was counted right, so it is no reason to skip the plugin.
         var notChecked = new List<string>();
         foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).ToList())
         {
             const string Tail = "; counted as a full plugin";
-            if (game.Warnings.FirstOrDefault(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase) && w.EndsWith(Tail)) is not { } why) continue;
-            notChecked.Add($"not checked: {grp.Key}, {grp.Select(u => u.Form.FormId).Distinct().Count():N0} form(s) not found ({why[(grp.Key.Length + 2)..^Tail.Length]})");
+            var why = game.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase) && w.EndsWith(Tail))
+                .Select(w => w[(grp.Key.Length + 2)..^Tail.Length])
+                .Where(w => !ctx.Save.Plugins.Any(p => p.Kind == "full" && w.Contains($"master {p.Name} ", StringComparison.OrdinalIgnoreCase))).ToList();
+            if (why.Count == 0) continue;
+            notChecked.Add($"not checked: {grp.Key}, {grp.Select(u => u.Form.FormId).Distinct().Count():N0} form(s) not found ({string.Join("; ", why)})");
             Log.Write($"S3 {notChecked[^1]}");
             gone = gone.Except(grp).ToList();
         }
