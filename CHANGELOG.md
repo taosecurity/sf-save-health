@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.8.4 (unreleased)
+## 0.8.4 (2026-12-22)
 
 ### Fixes
 
