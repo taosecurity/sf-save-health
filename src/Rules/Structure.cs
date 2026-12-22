@@ -65,8 +65,8 @@ public static class Structure
         // Engine forms (low IDs such as 3A6) exist in the game itself, not in Starfield.esm (seen in the ships work).
         var engine = gone.Where(u => u.Form.Plugin.Equals("Starfield.esm", StringComparison.OrdinalIgnoreCase) && u.Form.LocalId < 0x800).ToList();
         gone = gone.Except(engine).ToList();
-        // A plugin with a master the reader can't see in the --data folder (a Creation that is only in the Documents folder,
-        // say): the reader counts that master as a full plugin (its warning says so), so when it is a light or medium one,
+        // A plugin with a master the reader finds neither in the --data folder nor in the Documents one: the reader counts
+        // that master as a full plugin (its warning says so), so when it is a light or medium one,
         // it takes the plugin's own forms for a master's. Such a plugin's forms can't be called gone. A master the save lists
         // as a full plugin was counted right, so it is no reason to skip the plugin.
         var notChecked = new List<string>();

@@ -74,8 +74,10 @@ public sealed class SaveContext
         var body = Damaged(path, () => SaveBody.Parse(c.Inner, g));
         foreach (var w in g.Warnings.Concat(body.Warnings)) Log.Write($"parser warning: {w}");
         Log.Write($"parsed: save {g.SaveNumber}, {Redact.Name(g.PlayerName)} level {g.PlayerLevel}, {g.Plugins.Count} plugins, {body.Records.Count} change records");
-        return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language),
-            Documents = DocumentsData(dataDir, documentsData, language) };
+        var docs = DocumentsData(dataDir, documentsData, language);
+        // The second folder only tells the reader what kind (full, light or medium) a master is that --data doesn't have.
+        return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language, docs?.DataDir),
+            Documents = docs };
     }
 
     /// <summary>Runs a parser read of the save. Bytes the parser refuses (a header that claims far more data than the

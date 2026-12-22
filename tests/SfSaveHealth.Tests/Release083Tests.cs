@@ -193,9 +193,13 @@ public class Release083Tests : IDisposable
     }
 
     /// <summary>A made-up save that the whole program can read. <paramref name="step"/> makes two saves differ.</summary>
-    static byte[] Save(string player, int step, params string[] more)
+    static byte[] Save(string player, int step, params string[] more) =>
+        SaveFile(new FakeSave { Player = player, Full = ["Starfield.esm", .. more], Light = [], Medium = [], Experience = step });
+
+    /// <summary>The bytes of a save file that holds this made-up save in one stored chunk.</summary>
+    internal static byte[] SaveFile(FakeSave save)
     {
-        byte[] inner = new FakeSave { Player = player, Full = ["Starfield.esm", .. more], Light = [], Medium = [], Experience = step }.Build();
+        byte[] inner = save.Build();
         byte[] outer = [.. "BCPS"u8, .. BitConverter.GetBytes(1u), .. BitConverter.GetBytes(0x48L), .. new byte[8], .. BitConverter.GetBytes(0x100L),
             .. BitConverter.GetBytes((long)inner.Length), .. new byte[8], .. BitConverter.GetBytes(0x40000u), .. new byte[4], .. BitConverter.GetBytes(16u),
             .. new byte[8], .. "ZIP "u8, .. BitConverter.GetBytes(inner.Length)];

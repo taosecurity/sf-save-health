@@ -215,18 +215,19 @@ public class Release081Tests : IDisposable
         Assert.DoesNotContain("Kestrel", text);
     }
 
-    /// <summary>A plugin in the Data folder whose light master is only in the Documents folder: S3's reader can't see that
+    /// <summary>A plugin in the Data folder whose light master is in neither plugin folder: S3's reader can't see that
     /// master and counts it as a full one, so it takes the plugin's own forms for someone else's.</summary>
     [Fact]
-    public void S3_does_not_call_forms_gone_when_the_plugins_master_is_only_in_the_Documents_folder()
+    public void S3_does_not_call_forms_gone_when_the_plugins_master_is_in_neither_folder()
     {
         using var d = new TempDir();
-        string data = Path.Combine(d.Path, "Data"), docs = Path.Combine(d.Path, "Documents");
+        string data = Path.Combine(d.Path, "Data"), docs = Path.Combine(d.Path, "Documents"), elsewhere = Path.Combine(d.Path, "Elsewhere");
         Directory.CreateDirectory(data);
         Directory.CreateDirectory(docs);
+        Directory.CreateDirectory(elsewhere);
         var creation = new StarfieldMod(ModKey.FromFileName("MadeUpCreation.esm"), StarfieldRelease.Starfield);
         creation.ModHeader.Flags |= StarfieldModHeader.HeaderFlag.Light;
-        creation.WriteToBinary(Path.Combine(docs, "MadeUpCreation.esm"));
+        creation.WriteToBinary(Path.Combine(elsewhere, "MadeUpCreation.esm"));
         // A light master takes no place among the full ones, so the patch's own form IDs still start with 00.
         QuestPlugin(data, "MadeUpPatch.esm", "MadeUpQuest", 0x800);
         AddHeaderField(Path.Combine(data, "MadeUpPatch.esm"), [.. "MAST"u8, 19, 0, .. "MadeUpCreation.esm\0"u8, .. "DATA"u8, 8, 0, .. new byte[8]]);
@@ -242,8 +243,8 @@ public class Release081Tests : IDisposable
         Assert.StartsWith("1 distinct", s3.Summary[0]);
         Assert.Contains(s3.Summary, l => l == $"not checked: MadeUpPatch.esm, 1 form(s) not found (master MadeUpCreation.esm isn't in {data})");
 
-        // With the master in the Data folder as well, the form is found and nothing is left unchecked.
-        File.Copy(Path.Combine(docs, "MadeUpCreation.esm"), Path.Combine(data, "MadeUpCreation.esm"));
+        // With the master in the Data folder, the form is found and nothing is left unchecked.
+        File.Copy(Path.Combine(elsewhere, "MadeUpCreation.esm"), Path.Combine(data, "MadeUpCreation.esm"));
         var both = Structure.Run(DocumentsDataTests.Context(data, docs, plugins, records), 10).Single(r => r.Rule == "S3");
         Assert.Equal(["madeupother.esm"], both.Findings.Select(f => f.Key));
         Assert.DoesNotContain(both.Summary, l => l.StartsWith("not checked"));
