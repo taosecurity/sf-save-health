@@ -356,11 +356,11 @@ public class Release085Tests : IDisposable
     }
 
     /// <summary>A made-up zip as the log collector's p option makes it: a before and an after save.</summary>
-    string Zip()
+    string Zip(string before = @"saves\before-a.sfs", string after = @"saves\after-b.sfs")
     {
         string path = Path.Combine(temp.Path, "StarfieldLogs-made-up.zip");
         using var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
-        foreach (var (name, bytes) in new[] { (@"saves\before-a.sfs", new byte[] { 1 }), (@"saves\after-b.sfs", new byte[] { 2, 3 }) })
+        foreach (var (name, bytes) in new[] { (before, new byte[] { 1 }), (after, new byte[] { 2, 3 }) })
         {
             using var s = zip.CreateEntry(name).Open();
             s.Write(bytes);
@@ -411,6 +411,20 @@ public class Release085Tests : IDisposable
         var error = Assert.Throws<UserError>(() => Solo.Extract(Zip(), gone));
 
         Assert.StartsWith($"couldn't write the temporary folder {gone}: ", error.Message);
+    }
+
+    [Theory]
+    [InlineData("saves/before-/Q:made-up.sfs", "saves/after-b.sfs")]
+    [InlineData("saves/before-a.sfs", "saves/after-/Q:made-up.sfs")]
+    public void A_save_name_with_a_drive_in_the_zip_is_refused(string before, string after)
+    {
+        // Windows would write such a save to that drive's current folder instead of the temporary folder.
+        string zip = Zip(before, after), outDir = Directory.CreateDirectory(Path.Combine(temp.Path, "out")).FullName;
+
+        var error = Assert.Throws<UserError>(() => Solo.Extract(zip, outDir));
+
+        Assert.Equal("StarfieldLogs-made-up.zip holds a save with a colon in its name (Q:made-up.sfs), which can point outside the temporary folder", error.Message);
+        Assert.Empty(Directory.GetFileSystemEntries(outDir));
     }
 
     [Theory]

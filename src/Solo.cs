@@ -117,6 +117,11 @@ public static class Solo
             throw new UserError($"{Path.GetFileName(zipPath)} holds {before.Count} before save(s) and {after.Count} after save(s) under saves\\; solo needs exactly one of each",
                 "make the log package with the collector's p option (a before/after pair), not y (newest save only)");
         string nb = Name(before[0]), na = Name(after[0]);
+        // On Windows "C:x.sfs" is a path on that drive, which Path.Combine doesn't put under the temporary folder.
+        foreach (var n in new[] { nb, na })
+            if (n.Contains(':'))
+                throw new UserError($"{Path.GetFileName(zipPath)} holds a save with a colon in its name ({n}), which can point outside the temporary folder",
+                    "pass the zip as sf-log-collector made it; the game never puts a colon in a save's name");
         foreach (var n in new[] { nb, na })
             if (QuestRules.SaveType(n) == "exit save")
                 throw new UserError($"{n} is an exit save; solo compares two hard saves made on purpose",
