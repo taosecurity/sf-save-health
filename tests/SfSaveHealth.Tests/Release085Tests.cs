@@ -6,8 +6,8 @@ using Xunit;
 
 namespace SfSaveHealth.Tests;
 
-/// <summary>0.8.5: a report never says "Healthy" when a rule left something out, and says what was left out. Made-up
-/// plugins and saves only.</summary>
+/// <summary>0.8.5: a report never says "Healthy" when a rule left something out, and says what was left out. S3 checks a
+/// plugin that only the Documents Data folder holds. Made-up plugins and saves only.</summary>
 public class Release085Tests : IDisposable
 {
     public Release085Tests()
@@ -30,18 +30,20 @@ public class Release085Tests : IDisposable
     void NoMaster(string name) => Release084Tests.Plugin(data, name, master: "MadeUpGone.esm");
 
     /// <summary>A made-up save file with these plugins after Starfield.esm (01, 02, ...) and a running quest of each of these
-    /// form IDs. <paramref name="damaged"/>: the last quest's record can't be decoded.</summary>
-    string Save(string file, string[] plugins, uint[] quests, bool damaged = false)
+    /// form IDs. <paramref name="damaged"/>: the last quest's record can't be decoded. <paramref name="light"/> and
+    /// <paramref name="medium"/>: the save's light and medium plugins. <paramref name="refersTo"/>: the form that the
+    /// quests' records refer to, instead of each to its own quest.</summary>
+    string Save(string file, string[] plugins, uint[] quests, bool damaged = false, string[]? light = null, string[]? medium = null, uint? refersTo = null)
     {
         var save = new FakeSave
         {
-            Player = "Kestrel", Full = ["Starfield.esm", .. plugins], Light = [], Medium = [], Experience = file.Length,
-            FormIds = [.. quests], Groups = [(8, (uint)quests.Length)],
+            Player = "Kestrel", Full = ["Starfield.esm", .. plugins], Light = [.. light ?? []], Medium = [.. medium ?? []], Experience = file.Length,
+            FormIds = [.. quests, refersTo ?? 0], Groups = [(8, (uint)quests.Length)],
         };
         for (uint i = 1; i <= quests.Length; i++)
         {
             byte[] state = damaged && i == quests.Length ? [.. Enumerable.Repeat((byte)0xFF, 9)] : [1, 0, 0, 0];
-            save.Records.Add(new Writer().U8(0x02 | 0x08 | 0x20).Ref(0, i).U32(0x2).Vsval(1).Vsval((uint)state.Length).Ref(0, i).Bytes(state).ToArray());
+            save.Records.Add(new Writer().U8(0x02 | 0x08 | 0x20).Ref(0, i).U32(0x2).Vsval(1).Vsval((uint)state.Length).Ref(0, refersTo is null ? i : (uint)quests.Length + 1).Bytes(state).ToArray());
         }
         return temp.File(file, Release083Tests.SaveFile(save));
     }
@@ -198,5 +200,99 @@ public class Release085Tests : IDisposable
         Assert.Equal(0, code);
         Assert.Contains("No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm.", text);
         Assert.DoesNotContain("Healthy", text);
+    }
+
+    const int Light = 0x100, Medium = 0x400;   // the plugin header's flags
+
+    /// <summary>A finding that this many forms of MadeUpPatch.esm are gone, and nothing left out.</summary>
+    static void Gone(int forms, (string Verdict, string[] Text, JsonElement Json, int Code) report)
+    {
+        Same("1 problem(s), 0 warning(s), 0 note(s).", 2, [], report);
+        Assert.Contains($"  PROBLEM MadeUpPatch.esm: {forms} forms no longer exist in the plugin", report.Text);
+    }
+
+    [Fact]
+    public void S3_checks_a_plugin_that_only_the_Documents_folder_holds()
+    {
+        Release084Tests.Plugin(docs, "MadeUpPatch.esm");
+
+        Same("Healthy: no problems found.", 0, [], Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800])));
+        Gone(1, Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800, 0x01000900])));
+    }
+
+    [Theory]
+    [InlineData(Light, false)]
+    [InlineData(Light, true)]
+    [InlineData(Medium, false)]
+    [InlineData(Medium, true)]
+    public void S3_checks_a_plugin_only_in_Documents_whose_light_or_medium_master_is_in_either_folder(int kind, bool masterInData)
+    {
+        Release084Tests.Plugin(masterInData ? data : docs, "MadeUpCreation.esm", kind);
+        Release084Tests.Plugin(docs, "MadeUpPatch.esm", master: "MadeUpCreation.esm");
+        string[] creation = ["MadeUpCreation.esm"];
+        string Made(params uint[] quests) => Save("x.sfs", ["MadeUpPatch.esm"], quests,
+            light: kind == Light ? creation : null, medium: kind == Medium ? creation : null);
+
+        Same("Healthy: no problems found.", 0, [], Check(Made(0x01000800)));
+        Gone(1, Check(Made(0x01000800, 0x01000900)));
+    }
+
+    [Fact]
+    public void S3_checks_a_light_plugin_that_only_the_Documents_folder_holds()
+    {
+        Release084Tests.Plugin(docs, "MadeUpCreation.esm", Light);   // it has no forms at all
+
+        var report = Check(Save("x.sfs", [], [0xFE000900], light: ["MadeUpCreation.esm"]));
+
+        Same("1 problem(s), 0 warning(s), 0 note(s).", 2, [], report);
+        Assert.Contains("  PROBLEM MadeUpCreation.esm: 1 forms no longer exist in the plugin", report.Text);
+    }
+
+    [Fact]
+    public void S3_does_not_check_a_plugin_only_in_Documents_whose_master_is_in_neither_folder_and_the_report_has_the_warning()
+    {
+        Release084Tests.Plugin(docs, "MadeUpPatch.esm", master: "MadeUpGone.esm");
+        string why = $"master MadeUpGone.esm isn't in {docs} or {data}";
+
+        var report = Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800, 0x01000900]));
+
+        Same("No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q5 couldn't fully check MadeUpPatch.esm.",
+            0, [$"S3 | MadeUpPatch.esm | {why}", $"Q2 to Q5 | MadeUpPatch.esm | {NoPlugin}"], report);
+        Assert.Contains($"    not checked: MadeUpPatch.esm, 2 form(s) not found ({why})", report.Text);
+        string warning = $"MadeUpPatch.esm: {why}; counted as a full plugin";
+        Assert.Contains($"WARNING reading plugins: {warning}", report.Text);
+        Assert.Equal([warning], report.Json.GetProperty("pluginWarnings").EnumerateArray().Select(w => w.GetString()));
+    }
+
+    [Fact]
+    public void S3_reads_the_Data_copy_of_a_plugin_that_both_folders_hold()
+    {
+        Release084Tests.Plugin(data, "MadeUpPatch.esm", Light);   // no forms
+        Release084Tests.Plugin(docs, "MadeUpPatch.esm");
+
+        Gone(1, Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800])));
+    }
+
+    [Fact]
+    public void An_example_names_the_record_of_a_plugin_that_only_the_Documents_folder_holds()
+    {
+        Release084Tests.Plugin(docs, "MadeUpPatch.esm");
+
+        var report = Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800], refersTo: 0x01000900));
+
+        Gone(1, report);
+        Assert.Contains(report.Text, l => l.EndsWith("referenced by 01000800 MadeUpPatch.esm:800 ((no name)  [MadeUpQuest])"));
+    }
+
+    [Fact]
+    public void Solo_reports_a_form_that_is_newly_gone_from_a_plugin_only_in_Documents()
+    {
+        Release084Tests.Plugin(docs, "MadeUpPatch.esm");
+        string before = Save("a.sfs", ["MadeUpPatch.esm"], [0x01000800]), after = Save("bb.sfs", ["MadeUpPatch.esm"], [0x01000800, 0x01000900]);
+
+        var o = Solo.RunPair(before, after, data, "en", 10, docs);
+
+        Assert.Equal((2, "1 new problem(s): read them before playing on."), (o.ExitCode, o.Verdict));
+        Assert.Equal(0, Solo.RunPair(after, Save("ccc.sfs", ["MadeUpPatch.esm"], [0x01000800, 0x01000900]), data, "en", 10, docs).ExitCode);
     }
 }

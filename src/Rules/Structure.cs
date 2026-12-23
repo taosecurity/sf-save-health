@@ -10,12 +10,12 @@ public static class Structure
 
     public static List<RuleResult> Run(SaveContext ctx, int limit)
     {
-        var (g, body, game) = (ctx.Save, ctx.Body, ctx.Game);
+        var (g, body) = (ctx.Save, ctx.Body);
         var uses = body.Records.Select(r => new Use(r.Form, r, false))
             .Concat(body.Records.SelectMany(r => r.References.Select(x => new Use(x, r, true))))
             .Where(u => !u.Form.IsNull && !u.Form.IsCreated).ToList();
         Log.Write($"structure: {body.Records.Count} change records, {uses.Count(u => u.IsReference)} references to plugin forms, {g.Plugins.Count} plugins");
-        return [S1(ctx, uses), S2(game, uses, limit), S3(ctx, uses, limit)];
+        return [S1(ctx, uses), S2(ctx, uses, limit), S3(ctx, uses, limit)];
     }
 
     static RuleResult S1(SaveContext ctx, List<Use> uses)
@@ -44,7 +44,7 @@ public static class Structure
         return new RuleResult("S1", "Plugins in the save that are missing from the Data folder", findings, summary);
     }
 
-    static RuleResult S2(GameData game, List<Use> uses, int limit)
+    static RuleResult S2(SaveContext ctx, List<Use> uses, int limit)
     {
         var unresolved = uses.Where(u => u.Form.Plugin.StartsWith('?')).ToList();
         Log.Write($"S2: {unresolved.Count} form IDs past the plugin list");
@@ -52,16 +52,15 @@ public static class Structure
         if (unresolved.Count > 0)
             findings.Add(new Finding("S2", Level.Problem, Reliability.Exact, "s2", $"{unresolved.Count:N0} form IDs point past the save's plugin list",
                 "These form IDs name a plugin slot the save's own plugin list doesn't have. The save may be damaged.",
-                Examples(unresolved, game, limit)) { Count = unresolved.Count });
+                Examples(unresolved, ctx, limit)) { Count = unresolved.Count });
         return new RuleResult("S2", "Form IDs that point past the save's plugin list", findings, [$"{unresolved.Count:N0} found"]);
     }
 
     static RuleResult S3(SaveContext ctx, List<Use> uses, int limit)
     {
-        var game = ctx.Game;
-        foreach (var grp in uses.Where(u => game.HasPlugin(u.Form.Plugin)).GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase))
-            game.Load(grp.Key, grp.Select(u => u.Form.LocalId).Distinct(), warnMissing: false);
-        var gone = uses.Where(u => game.HasPlugin(u.Form.Plugin) && game.Get(u.Form) is null).ToList();
+        foreach (var grp in uses.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase))
+            ctx.Source(grp.Key)?.Load(grp.Key, grp.Select(u => u.Form.LocalId).Distinct(), warnMissing: false);
+        var gone = uses.Where(u => ctx.Source(u.Form.Plugin) is { } from && from.Get(u.Form) is null).ToList();
         // Engine forms (low IDs such as 3A6) exist in the game itself, not in Starfield.esm (seen in the ships work).
         var engine = gone.Where(u => u.Form.Plugin.Equals("Starfield.esm", StringComparison.OrdinalIgnoreCase) && u.Form.LocalId < 0x800).ToList();
         gone = gone.Except(engine).ToList();
@@ -76,7 +75,7 @@ public static class Structure
         foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).ToList())
         {
             const string Tail = "; counted as a full plugin";
-            var mine = game.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase)).Select(w => w[(grp.Key.Length + 2)..]).ToList();
+            var mine = ctx.Source(grp.Key)!.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase)).Select(w => w[(grp.Key.Length + 2)..]).ToList();
             var why = mine.Where(w => w.EndsWith(Tail)).Select(w => w[..^Tail.Length])
                 .Where(w => !ctx.Save.Plugins.Any(p => p.Kind == "full" && w.Contains($"master {p.Name} ", StringComparison.OrdinalIgnoreCase)))
                 .Concat(mine.Where(w => w.StartsWith("can't read its header (") || w.StartsWith("can't read its records ("))).ToList();
@@ -97,7 +96,7 @@ public static class Structure
                 official
                     ? "The save refers to forms this official Bethesda plugin doesn't have any more. In long playthroughs these are left over from earlier game updates (seen in 8 Xbox saves made since 2024, 2026-11-10); the game ignores them."
                     : "The save refers to forms this plugin doesn't have any more (the mod was probably updated and removed or renumbered them). Things tied to them may be missing or broken.",
-                Examples(grp.ToList(), game, limit)) { Count = distinct });
+                Examples(grp.ToList(), ctx, limit)) { Count = distinct });
         }
         int total = gone.Select(u => u.Form.FormId).Distinct().Count();
         var summary = new List<string> { $"{total:N0} distinct ({gone.Count(u => !u.IsReference):N0} change records, {gone.Count(u => u.IsReference):N0} references)" };
@@ -113,13 +112,13 @@ public static class Structure
         @"^(Starfield|ShatteredSpace|Constellation|OldMars|BlueprintShips-[^.]+|SFBGS[0-9A-F]{3}(?:_[^.]+)?|sfta\d\d)\.esm$",
         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
-    static List<string> Examples(List<Use> list, GameData game, int limit)
+    static List<string> Examples(List<Use> list, SaveContext ctx, int limit)
     {
         var lines = new List<string>();
         foreach (var u in list.GroupBy(u => u.Form.FormId).Take(limit))
         {
             var first = u.First();
-            string owner = game.Describe(first.Record.Form) is { Length: > 0 } d ? d : $"save form type {first.Record.FormType}";
+            string owner = ctx.Source(first.Record.Form.Plugin)?.Describe(first.Record.Form) is { Length: > 0 } d ? d : $"save form type {first.Record.FormType}";
             string where = first.IsReference
                 ? $"referenced by {first.Record.Form} ({owner})"
                 : $"change record #{first.Record.Index}, save form type {first.Record.FormType}";

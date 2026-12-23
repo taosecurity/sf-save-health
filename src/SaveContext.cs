@@ -23,7 +23,11 @@ public sealed class SaveContext
     public GameData? Documents { get; init; }
 
     /// <summary>Whether the game's Data folder or the Documents Data folder holds this plugin.</summary>
-    public bool HasPlugin(string plugin) => Game.HasPlugin(plugin) || Documents?.HasPlugin(plugin) == true;
+    public bool HasPlugin(string plugin) => Source(plugin) is not null;
+
+    /// <summary>The reader of the folder that S3 reads this plugin from: the game's Data folder when it holds the plugin,
+    /// else the Documents Data folder; null when neither does.</summary>
+    public GameData? Source(string plugin) => Game.HasPlugin(plugin) ? Game : Documents?.HasPlugin(plugin) == true ? Documents : null;
 
     /// <summary>The folder or folders the report says it checked against.</summary>
     public string CheckedAgainst => Documents is null ? Game.DataDir : $"{Game.DataDir} and {Documents.DataDir}";
@@ -44,7 +48,7 @@ public sealed class SaveContext
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return null;
         Redact.AddPath(full);
         Log.Write($"plugins are also looked for in {full} (after {dataDir})");
-        return new GameData(full, language);
+        return new GameData(full, language, dataDir);
     }
 
     /// <summary>The fix line for a version Save Health doesn't support: older than the oldest supported one (by save
@@ -75,7 +79,8 @@ public sealed class SaveContext
         foreach (var w in g.Warnings.Concat(body.Warnings)) Log.Write($"parser warning: {w}");
         Log.Write($"parsed: save {g.SaveNumber}, {Redact.Name(g.PlayerName)} level {g.PlayerLevel}, {g.Plugins.Count} plugins, {body.Records.Count} change records");
         var docs = DocumentsData(dataDir, documentsData, language);
-        // The second folder only tells the reader what kind (full, light or medium) a master is that --data doesn't have.
+        // Each reader gets the other folder as its second one, which only tells it what kind (full, light or medium) a
+        // master is that its own folder doesn't have.
         return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language, docs?.DataDir),
             Documents = docs };
     }

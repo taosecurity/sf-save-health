@@ -70,9 +70,10 @@ public static class Report
     /// leaves out display names, so those warnings (known by the end of their text) go to the log instead.</summary>
     internal static List<string> PluginWarnings(SaveContext ctx)
     {
-        var names = ctx.Game.Warnings.Where(w => w.EndsWith("; names are left out")).ToList();
+        var all = ctx.Game.Warnings.Concat(ctx.Documents?.Warnings ?? []).ToList();
+        var names = all.Where(w => w.EndsWith("; names are left out")).ToList();
         foreach (var w in names) Log.Write($"plugin data: {w}");
-        return ctx.Game.Warnings.Except(names).ToList();
+        return all.Except(names).ToList();
     }
 
     /// <summary>The report as JSON, with redaction already applied (<see cref="Redact.JsonStrings"/>).</summary>
