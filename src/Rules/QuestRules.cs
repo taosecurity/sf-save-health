@@ -81,8 +81,11 @@ public static class QuestRules
         // Known limits).
         using var kit = new Kit(game.DataDir, ctx.Documents is { } docs ? [docs.DataDir] : null);
         var installed = g.Plugins.Where(p => ctx.HasPlugin(p.Name)).ToList();
-        foreach (var p in installed)
-            if (Redact.Stderr(() => OpenPlugin(kit.TryOpen, p.Name)) is null) Log.Write($"quests: {p.Name} (or one of its masters) could not be opened with Mutagen");
+        // Nothing here means that a plugin or one of its masters isn't installed, and these plugins are.
+        var skipped = installed.Where(p => Redact.Stderr(() => OpenPlugin(kit.TryOpen, p.Name)) is null)
+            .Select(p => new Skipped("Q2 to Q5", p.Name, "a needed master isn't installed")).ToList();
+        foreach (var s in skipped) Log.Write($"quests: {s.What} not opened: {s.Why}");
+        if (failed > 0) skipped.Add(new Skipped("Q1 to Q5", $"{failed} quest record(s)", "could not be decoded; details in the log"));
         Log.Write($"quests: Mutagen load order {string.Join(", ", kit.LoadOrder.Select(m => m.ModKey.FileName.String))}");
         var cache = kit.LinkCache;
         var opened = kit.LoadOrder.Select(m => m.ModKey.FileName.String).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -108,12 +111,12 @@ public static class QuestRules
         snapshots?.AddRange(quests.Select(q => new Snapshot(q.Record.Form.Plugin, q.Record.Form.LocalId, q.Label, q.State.Status, q.State.CurrentStage, q.State.Completed)));
         var summary = $"{records.Count:N0} quests in the save, {states.Count:N0} decoded exactly, {quests.Count(q => q.Final != null):N0} compared with their plugin versions";
         string saveType = SaveType(ctx.Path);
-        return [Q1(quests, ctx, limit, summary, failed), Q2(quests, limit), Q3(quests, limit), Q4(quests, limit), Q5(quests, limit, saveType)];
+        return [Q1(quests, ctx, limit, summary, skipped), Q2(quests, limit), Q3(quests, limit), Q4(quests, limit), Q5(quests, limit, saveType)];
     }
 
     static bool Running(QuestState s) => s.Enabled;
 
-    static RuleResult Q1(List<SavedQuest> quests, SaveContext ctx, int limit, string summary, int failed)
+    static RuleResult Q1(List<SavedQuest> quests, SaveContext ctx, int limit, string summary, List<Skipped> skipped)
     {
         var findings = new List<Finding>();
         foreach (var grp in quests.Where(q => !ctx.HasPlugin(q.Record.Form.Plugin) && Running(q.State))
@@ -122,9 +125,7 @@ public static class QuestRules
                 $"{grp.Key}: {grp.Count()} quest(s) still running, but the plugin is not installed",
                 "These quests were running when the save was made, and the mod that defines them is gone. The game drops them on load; if the mod was removed by mistake, reinstall it.",
                 Examples(grp, limit, q => $"{q.Label}  {q.State.Status}, stage {Stage(q)}")) { Count = grp.Count() });
-        var lines = new List<string> { summary };
-        if (failed > 0) lines.Add($"{failed} quest record(s) could not be decoded, so they were not checked (details in the log)");
-        return new RuleResult("Q1", "Running quests from plugins that are not installed", findings, lines);
+        return new RuleResult("Q1", "Running quests from plugins that are not installed", findings, [summary, .. Report.SkippedLines(skipped, limit)]) { NotChecked = skipped };
     }
 
     static RuleResult Q2(List<SavedQuest> quests, int limit)

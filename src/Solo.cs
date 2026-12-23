@@ -174,6 +174,8 @@ public static class Solo
         foreach (var m in fresh.Select(x => (x.F.Rule, x.F.Meaning)).Distinct())
             sb.AppendLine($"    {m.Rule}: {m.Meaning}");
 
+        foreach (var line in Report.SkippedLines(b.Results.SelectMany(r => r.NotChecked), limit)) sb.AppendLine($"  {line}");
+
         // Created objects: before -> after, and which plugins gained the most.
         sb.AppendLine();
         var (ba, bb) = (a.Bloat, b.Bloat);
@@ -197,10 +199,14 @@ public static class Solo
         sb.AppendLine(Mark);
 
         int p2 = fresh.Count(x => x.F.Level == Level.Problem), w2 = fresh.Count(x => x.F.Level == Level.Warning), n2 = fresh.Count(x => x.F.Level == Level.Note);
+        // Both saves are checked against the same plugins, and the verdict is about the after save.
+        string skipped = Report.SkippedText(b.Results);
         string verdict = p2 > 0 ? $"{p2} new problem(s){(w2 + n2 > 0 ? $", {w2} new warning(s), {n2} new note(s)" : "")}: read them before playing on."
             : w2 > 0 ? $"{w2} new warning(s){(n2 > 0 ? $", {n2} new note(s)" : "")}: worth a look."
+            : skipped.Length > 0 ? n2 > 0 ? $"{n2} new note(s)." : "Nothing new to worry about was found in the after save, but not everything was checked."
             : n2 > 0 ? $"Healthy, with {n2} new note(s)."
             : "Healthy: nothing new to worry about in the after save.";
+        if (skipped.Length > 0) verdict += (fresh.Count > 0 ? " Not everything was checked. " : " ") + skipped;
         int code = p2 > 0 ? 2 : w2 + n2 > 0 ? 1 : 0;
         sb.AppendLine();
         sb.AppendLine("Verdict: " + verdict);

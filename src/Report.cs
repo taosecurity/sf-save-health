@@ -17,7 +17,25 @@ public static class Report
     {
         var all = results.SelectMany(r => r.Findings).ToList();
         int p = all.Count(f => f.Level == Level.Problem), w = all.Count(f => f.Level == Level.Warning), n = all.Count(f => f.Level == Level.Note);
-        return p + w + n == 0 ? "Healthy: no problems found." : $"{p} problem(s), {w} warning(s), {n} note(s).";
+        string found = $"{p} problem(s), {w} warning(s), {n} note(s).", skipped = SkippedText(results);
+        if (skipped.Length == 0) return all.Count == 0 ? "Healthy: no problems found." : found;
+        return (all.Count == 0 ? "No problems were found, but not everything was checked. " : $"{found} Not everything was checked. ") + skipped;
+    }
+
+    /// <summary>The verdict's sentences on what the rules left out: one for each rule, with at most three names. Empty when
+    /// nothing was left out.</summary>
+    internal static string SkippedText(IEnumerable<RuleResult> results) => string.Join(" ", results.SelectMany(r => r.NotChecked)
+        .GroupBy(s => s.Rule).Select(g => $"{g.Key} couldn't fully check {Names(g, 3)}."));
+
+    /// <summary>The report's lines on what was left out: one for each rule and reason, with at most <paramref name="limit"/> names.</summary>
+    internal static IEnumerable<string> SkippedLines(IEnumerable<Skipped> skipped, int limit) =>
+        skipped.GroupBy(s => (s.Rule, s.Why)).Select(g => $"not checked by {g.Key.Rule}: {Names(g, limit)} ({g.Key.Why})");
+
+    static string Names(IEnumerable<Skipped> skipped, int max)
+    {
+        var all = skipped.Select(s => s.What).ToList();
+        if (all.Count <= max) return string.Join(", ", all);
+        return (max > 0 ? string.Join(", ", all.Take(max)) + " and " : "") + $"{all.Count - max:N0} more";
     }
 
     public static string Text(SaveContext ctx, List<RuleResult> results)
@@ -67,6 +85,7 @@ public static class Report
         documentsData = ctx.Documents?.DataDir,
         verdict = Verdict(results),
         exitCode = ExitCode(results),
+        notChecked = results.SelectMany(r => r.NotChecked).Select(s => new { rule = s.Rule, what = s.What, why = s.Why }),
         rules = results,
         pluginWarnings = PluginWarnings(ctx),
     }, new JsonSerializerOptions { WriteIndented = true, Converters = { new JsonStringEnumConverter(), new Redact.JsonStrings() } }));

@@ -5,7 +5,8 @@ using SaveHealth.Rules;
 //   check <save.sfs> [--data <Data folder>|auto] [--plugins <plugins.txt>] [--json] [--limit N] [--lang en] [--redact] [--log <file>] [--verbose]
 //   solo <StarfieldLogs-*.zip> | solo --before <a.sfs> --after <b.sfs>
 //        [--data <Data folder>|auto] [--reports <folder>] [--limit N] [--lang en] [--redact] [--log <file>] [--verbose]
-// Exit codes: 0 healthy (also --help and --version), 1 warnings or notes only, 2 problems, 3 couldn't check (bad
+// Exit codes: 0 nothing found (the verdict and the JSON's notChecked say what couldn't be checked; also --help and
+// --version), 1 warnings or notes only, 2 problems, 3 couldn't check (bad
 // arguments, unreadable save, unsupported save version).
 
 // --help, -h or help anywhere (sf-save-health check x.sfs -h) shows the usage instead of running and exits 0 (since

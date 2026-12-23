@@ -72,6 +72,7 @@ public static class Structure
         // Nor can the forms of a plugin the reader couldn't read (a damaged Data copy; the quest checks may read a good one
         // in the Documents folder).
         var notChecked = new List<string>();
+        var skipped = new List<Skipped>();
         foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).ToList())
         {
             const string Tail = "; counted as a full plugin";
@@ -81,6 +82,7 @@ public static class Structure
                 .Concat(mine.Where(w => w.StartsWith("can't read its header (") || w.StartsWith("can't read its records ("))).ToList();
             if (why.Count == 0) continue;
             notChecked.Add($"not checked: {grp.Key}, {grp.Select(u => u.Form.FormId).Distinct().Count():N0} form(s) not found ({string.Join("; ", why)})");
+            skipped.Add(new Skipped("S3", grp.Key, string.Join("; ", why)));
             Log.Write($"S3 {notChecked[^1]}");
             gone = gone.Except(grp).ToList();
         }
@@ -102,7 +104,7 @@ public static class Structure
         if (engine.Count > 0)
             summary.Add($"not counted: {engine.Select(u => u.Form.FormId).Distinct().Count()} engine form(s) below Starfield.esm:800, which live in the game itself");
         summary.AddRange(notChecked);
-        return new RuleResult("S3", "Forms not found in their plugin", findings, summary);
+        return new RuleResult("S3", "Forms not found in their plugin", findings, summary) { NotChecked = skipped };
     }
 
     /// <summary>Bethesda's own plugins: the game, its DLC, the edition extras, ship blueprints and Bethesda Creations

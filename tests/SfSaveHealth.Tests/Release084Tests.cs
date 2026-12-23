@@ -24,7 +24,7 @@ public class Release084Tests : IDisposable
     string Folder(params string[] parts) => Directory.CreateDirectory(Path.Combine([temp.Path, .. parts])).FullName;
 
     /// <summary>A made-up plugin with one quest (800), these header flags and, by name only, this master.</summary>
-    static void Plugin(string folder, string name, int flags = 0, string? master = null)
+    internal static void Plugin(string folder, string name, int flags = 0, string? master = null)
     {
         var mod = new StarfieldMod(ModKey.FromFileName(name), StarfieldRelease.Starfield);
         if (flags == 0) mod.Quests.Add(new Quest(new FormKey(mod.ModKey, 0x800), StarfieldRelease.Starfield) { EditorID = "MadeUpQuest" });
@@ -178,7 +178,7 @@ public class Release084Tests : IDisposable
     }
 
     /// <summary>Runs the whole program as the command line does: its exit code, stdout and stderr.</summary>
-    static (int Code, string Out, string Error) Run(params string[] args)
+    internal static (int Code, string Out, string Error) Run(params string[] args)
     {
         Redact.Reset();
         var (oldOut, oldErr) = (Console.Out, Console.Error);
