@@ -342,4 +342,62 @@ public class Release085Tests : IDisposable
         Assert.Equal(["madeupother.esm"], s3.Findings.Select(f => f.Key));   // really gone
         Assert.Equal([new Skipped("S3", "MadeUpPatch.esm", NoKind)], s3.NotChecked);
     }
+
+    /// <summary>A made-up zip as the log collector's p option makes it: a before and an after save.</summary>
+    string Zip()
+    {
+        string path = Path.Combine(temp.Path, "StarfieldLogs-made-up.zip");
+        using var zip = System.IO.Compression.ZipFile.Open(path, System.IO.Compression.ZipArchiveMode.Create);
+        foreach (var (name, bytes) in new[] { (@"saves\before-a.sfs", new byte[] { 1 }), (@"saves\after-b.sfs", new byte[] { 2, 3 }) })
+        {
+            using var s = zip.CreateEntry(name).Open();
+            s.Write(bytes);
+        }
+        return path;
+    }
+
+    [Release084Tests.UnreadableFact]
+    public void Solo_names_the_zip_that_this_account_may_not_read()
+    {
+        string zip = Zip();
+        using var locked = new Release084Tests.Unreadable(zip);
+
+        var (code, _, error) = Release084Tests.Run("solo", zip, "--data", data);
+
+        Assert.Equal(3, code);
+        Assert.StartsWith($"error: couldn't read the zip {zip}: ", error);
+        Assert.Contains("fix: check that you may read the zip (its access rights)", error);
+    }
+
+    [Fact]
+    public void Solo_names_the_temporary_folder_that_cannot_be_written()
+    {
+        string zip = Zip(), notAFolder = temp.File("not-a-folder", [1]);
+        string[] variables = ["TMP", "TMPDIR"];   // Windows reads TMP first, Linux reads TMPDIR
+        string?[] old = [.. variables.Select(Environment.GetEnvironmentVariable)];
+        (int Code, string Out, string Error) run;
+        try
+        {
+            foreach (string v in variables) Environment.SetEnvironmentVariable(v, notAFolder);
+            run = Release084Tests.Run("solo", zip, "--data", data);
+        }
+        finally
+        {
+            for (int i = 0; i < variables.Length; i++) Environment.SetEnvironmentVariable(variables[i], old[i]);
+        }
+
+        Assert.Equal(3, run.Code);
+        Assert.StartsWith($"error: couldn't write the temporary folder {Path.Combine(notAFolder, "sf-save-health-solo-")}", run.Error);
+        Assert.Contains($"fix: check that you may write in {notAFolder} and that its drive has room", run.Error);
+    }
+
+    [Fact]
+    public void A_save_that_cannot_be_copied_out_of_the_zip_names_the_temporary_folder()
+    {
+        string gone = Path.Combine(temp.Path, "gone");
+
+        var error = Assert.Throws<UserError>(() => Solo.Extract(Zip(), gone));
+
+        Assert.StartsWith($"couldn't write the temporary folder {gone}: ", error.Message);
+    }
 }

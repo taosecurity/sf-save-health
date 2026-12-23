@@ -18,7 +18,8 @@ public static class Solo
         if (!File.Exists(zipPath)) throw new UserError($"no zip {zipPath}",
             "pass the zip that sf-log-collector made with its p option (StarfieldLogs-*.zip), or two saves with --before <a.sfs> --after <b.sfs>");
         string tmp = Path.Combine(Path.GetTempPath(), "sf-save-health-solo-" + Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(tmp);
+        try { Directory.CreateDirectory(tmp); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw TempUnwritable(tmp, e); }
         try
         {
             var (before, after) = Extract(zipPath, tmp);
@@ -90,9 +91,20 @@ public static class Solo
         }
     }
 
+    static UserError TempUnwritable(string tmp, Exception e) =>
+        new($"couldn't write the temporary folder {tmp}: {e.Message}",
+            $"check that you may write in {Path.TrimEndingDirectorySeparator(Path.GetTempPath())} and that its drive has room, " +
+            $"or set {(OperatingSystem.IsWindows() ? "TMP" : "TMPDIR")} to a folder you can write to");
+
+    static ZipArchive OpenZip(string zipPath)
+    {
+        try { return ZipFile.OpenRead(zipPath); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { throw IoErrors.Unreadable("the zip", zipPath, e); }
+    }
+
     static (string Before, string After) ExtractCore(string zipPath, string tmp)
     {
-        using var zip = ZipFile.OpenRead(zipPath);
+        using var zip = OpenZip(zipPath);
         List<ZipArchiveEntry> Find(string prefix) => zip.Entries.Where(e =>
         {
             string n = e.FullName.Replace('\\', '/');
@@ -111,7 +123,13 @@ public static class Solo
                     "the game writes an exit save every time you quit, so it isn't a fixed 'before' or 'after' point. Make a hard save (Save menu) before and after the test, then run the collector's p option again");
         if (nb.Equals(na, StringComparison.OrdinalIgnoreCase) || before[0].Crc32 == after[0].Crc32 && before[0].Length == after[0].Length)
             throw new UserError($"the before and after saves are the same save ({nb})", "make a new hard save after the test, then run the collector's p option again");
-        string Out(ZipArchiveEntry e) { string p = Path.Combine(tmp, Path.GetFileName(e.FullName.Replace('\\', '/'))); e.ExtractToFile(p); return p; }
+        string Out(ZipArchiveEntry e)
+        {
+            string p = Path.Combine(tmp, Name(e));
+            try { e.ExtractToFile(p); }
+            catch (Exception x) when (x is IOException or UnauthorizedAccessException) { throw TempUnwritable(tmp, x); }
+            return p;
+        }
         return (Out(before[0]), Out(after[0]));
     }
 

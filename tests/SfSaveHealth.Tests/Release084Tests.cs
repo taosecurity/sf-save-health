@@ -130,7 +130,7 @@ public class Release084Tests : IDisposable
 
     /// <summary>A test that needs a file this account may not read. Skipped only on Windows, and only for an account the
     /// access rule has no effect on.</summary>
-    sealed class UnreadableFactAttribute : FactAttribute
+    internal sealed class UnreadableFactAttribute : FactAttribute
     {
         static readonly bool CannotRun = OperatingSystem.IsWindows() && ReadableWhenDenied();
 
@@ -150,7 +150,7 @@ public class Release084Tests : IDisposable
     }
 
     /// <summary>Takes away the right to read a file until disposed.</summary>
-    sealed class Unreadable : IDisposable
+    internal sealed class Unreadable : IDisposable
     {
         readonly string file;
 
