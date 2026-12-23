@@ -400,4 +400,24 @@ public class Release085Tests : IDisposable
 
         Assert.StartsWith($"couldn't write the temporary folder {gone}: ", error.Message);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_log_says_when_a_masters_kind_came_from_the_Documents_folder(bool patchInDocuments)
+    {
+        // The master is only in the folder that the patch isn't in.
+        Release084Tests.Plugin(patchInDocuments ? data : docs, "MadeUpCreation.esm", Light);
+        Release084Tests.Plugin(patchInDocuments ? docs : data, "MadeUpPatch.esm", master: "MadeUpCreation.esm");
+        string log = Path.Combine(temp.Path, "log.txt");
+        Log.Open(log, false);
+
+        Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800], light: ["MadeUpCreation.esm"]));
+        Log.Close();
+
+        string[] lines = [.. File.ReadAllLines(log).Where(l => l.Contains("plugin data:"))];
+        // For the Documents reader the parser's "second folder" is Data, so nothing is passed on from it.
+        if (patchInDocuments) Assert.Empty(lines);
+        else Assert.EndsWith("plugin data: MadeUpPatch.esm: master MadeUpCreation.esm is only in the Documents folder: light plugin", Assert.Single(lines));
+    }
 }

@@ -81,8 +81,16 @@ public sealed class SaveContext
         var docs = DocumentsData(dataDir, documentsData, language);
         // Each reader gets the other folder as its second one, which only tells it what kind (full, light or medium) a
         // master is that its own folder doesn't have.
-        return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = new GameData(dataDir, language, docs?.DataDir),
-            Documents = docs };
+        var game = new GameData(dataDir, language, docs?.DataDir) { Log = MasterFromDocuments };
+        return new SaveContext { Path = path, Container = c, Save = g, Body = body, Game = game, Documents = docs };
+    }
+
+    /// <summary>Puts into the log the parser's line on a master whose kind came from the Documents folder, and no other
+    /// line of the parser. For the Data folder's reader only: the Documents reader's "second folder" is Data.</summary>
+    static void MasterFromDocuments(string line)
+    {
+        if (line.Contains(" is only in the second folder: "))
+            Log.Write($"plugin data: {line.Replace("the second folder", "the Documents folder")}");
     }
 
     /// <summary>Runs a parser read of the save. Bytes the parser refuses (a header that claims far more data than the
