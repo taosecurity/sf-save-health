@@ -9,13 +9,13 @@
 - With 51 or more plugins whose light master is in neither folder, S3 called the forms of the 51st and later plugins gone (PROBLEM, exit code 2), where it says `not checked` for the first 50. It now says `not checked` for all of them. 0.8.1, 0.8.2, 0.8.3 and 0.8.4 have this bug. 0.8.0 called all such forms gone.
 - When `solo` couldn't read the zip, or couldn't write its temporary folder, the fix line was about the save. The error and the fix line now name the zip or the temporary folder. 0.8.0, 0.8.1, 0.8.2, 0.8.3 and 0.8.4 have this bug (tried on Linux).
 
-**Check these saves again:** any that an older version called healthy while you had plugins in `Documents\My Games\Starfield\Data` that aren't in the game's Data folder, or while its report or log had a `not checked` or `WARNING reading plugins` line. Check again, too, a save where S3 reported a PROBLEM and the report also had `WARNING reading plugins` lines.
+**Check these saves again:** any that an older version called healthy while you had plugins in `Documents\My Games\Starfield\Data` that aren't in the game's Data folder, or while its report or log had a `not checked` or `WARNING reading plugins` line, or its log a line that ends `could not be opened with Mutagen`. Only the log showed that last one, so without a log, check the save again if a mod may lack a master it needs. Check again, too, a save where S3 reported a PROBLEM and the report also had `WARNING reading plugins` lines.
 
 ### Changes
 
 - New verdicts, such as `No problems were found, but not everything was checked. ...`. The exit codes are the same as in 0.8.4: a run that finds nothing still exits 0, also when it couldn't check everything.
 - `check --json` has a new field, `notChecked`: what a rule had to leave out, each with `rule`, `what` and `why`, and an empty list when everything was checked. A script that treats exit code 0 as "all checked" should read it.
-- The report has a `not checked by Q2 to Q5` line for plugins the quest checks couldn't open, and the line about quest records that can't be decoded has the same form. `solo` now shows the `not checked` lines.
+- The report has a `not checked by Q2 to Q4` line for plugins the quest checks couldn't open, and the line about quest records that can't be decoded has the same form. `solo` now shows the `not checked` lines.
 - The log says when a master's kind (full, light or medium) was read from the Documents folder.
 
 ### Correction to older entries
@@ -38,7 +38,7 @@ With 0.8.5:
 
 The exit code is 0 with 0.8.4 and 2 with 0.8.5. In a second set of made-up files, the patch is in the Data folder and needs a master that is in neither folder. 0.8.4 ended "Healthy: no problems found." below its own `not checked` line. 0.8.5 ends:
 
-    No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q5 couldn't fully check MadeUpPatch.esm.
+    No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q4 couldn't fully check MadeUpPatch.esm.
 
 Only the lines about S3 and the verdict are shown. The lines come from runs of the two builds on the same files, on Linux.
 
