@@ -28,7 +28,7 @@ This is a real save, checked with `--redact` so the character name is hidden. It
 
 ```
 > sf-save-health check "Save3_....sfs" --redact
-sf-save-health 0.8.4: Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs
+sf-save-health 0.8.5: Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs
   <player>, level 8, Frontier, playtime 0 days 0 hours 38 minutes, saved 2026-11-11 00:06 UTC
   13 plugins in the save; checked against C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data
 
@@ -106,7 +106,7 @@ The program is then `publish\sf-save-health.exe` on Windows, or `dotnet publish/
 
 - **Steam:** saves are in `%USERPROFILE%\Documents\My Games\Starfield\Saves`. The Data folder is `C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data`, or the same path in the Steam library you installed the game to.
 - **Game Pass / Xbox app:** the game is in `X:\XboxGames\Starfield\Content` (X is the drive you installed to), so the Data folder is `X:\XboxGames\Starfield\Content\Data`. The saves are kept inside the Xbox app's own container files, not as `.sfs` files. Export a save to `.sfs` first, for example with HarukaMa's [starfield-xgp-import](https://github.com/HarukaMa/starfield-xgp-import), then check the exported file.
-- **Where plugins are looked for:** the game's Data folder first, then `%USERPROFILE%\Documents\My Games\Starfield\Data` when that folder exists (the game loads plugins from both; Steam keeps downloaded Creations there). A plugin in either folder counts as installed; one in both is read from the Documents copy by the quest rules and from the Data copy by S3 (Known limits). There is no option to turn the second folder off. The report's `check --json` field `documentsData` names it, or is `null` when it wasn't used.
+- **Where plugins are looked for:** the game's Data folder first, then `%USERPROFILE%\Documents\My Games\Starfield\Data` when that folder exists (the game loads plugins from both, so a Creation is found in whichever of the two holds it). A plugin in either folder counts as installed; one in both is read from the Documents copy by the quest rules and from the Data copy by S3 (Known limits). There is no option to turn the second folder off. The report's `check --json` field `documentsData` names it, or is `null` when it wasn't used.
 - **Vortex:** Vortex deploys mods into the game's real Data folder, so the automatic `--data` sees your mods. Vortex can also export the load order as a plugins list; you can pass that file to `--plugins`.
 - **Mod Organizer 2:** MO2 keeps mods in its own `mods` folder and shows them in Data only to programs it starts. Add `sf-save-health.exe` as an executable in MO2 (with arguments such as `check "<save>"`) and run it from MO2, so the mods' plugins are seen. Run outside MO2, only the plugins really in Data (the base game and Creations) are seen, and every mod looks "missing".
 - **The load order (Plugins.txt):** the game reads the list of turned-on plugins from `%LOCALAPPDATA%\Starfield\Plugins.txt`. Pass it with `--plugins` to check the save against what the game will actually load.
@@ -142,7 +142,7 @@ The command line is checked before anything runs, and these are usage errors (ex
 - `solo` with both a zip and `--before`/`--after`: give one or the other.
 - An extra word that is not an option, not an option's value and not the save (or the zip for `solo`), such as a second save. A path with a space in it that isn't in quotes splits into two words and is refused too: write `check "C:\My Saves\x.sfs"`.
 
-Help is not a usage error. `--help`, `-h` or `help` anywhere on the line shows the usage text, runs nothing and exits 0. `--version` anywhere on the line prints `sf-save-health 0.8.4` and exits 0, and also runs nothing. A word right after an option that takes a value is that value, so `--reports help` names a folder called `help`. A save or zip that is itself named `help` needs a path such as `.\help`. The help and version words are case-sensitive, so a lone `--VERSION` or `HELP` is an unknown command. Only an unknown command with help or `--version` (`chek --help`, `chek --version`), a command with nothing after it (`check` alone) and `sf-save-health` with nothing after it still show the usage and exit 3.
+Help is not a usage error. `--help`, `-h` or `help` anywhere on the line shows the usage text, runs nothing and exits 0. `--version` anywhere on the line prints `sf-save-health 0.8.5` and exits 0, and also runs nothing. A word right after an option that takes a value is that value, so `--reports help` names a folder called `help`. A save or zip that is itself named `help` needs a path such as `.\help`. The help and version words are case-sensitive, so a lone `--VERSION` or `HELP` is an unknown command. Only an unknown command with help or `--version` (`chek --help`, `chek --version`), a command with nothing after it (`check` alone) and `sf-save-health` with nothing after it still show the usage and exit 3.
 
 For example:
 
@@ -170,7 +170,7 @@ Here is a real `solo` run on a log-collector zip from a new character's test, wi
 
 ```
 > sf-save-health solo "StarfieldLogs-20261110-190752-....zip" --redact
-sf-save-health 0.8.4 solo: StarfieldLogs-20261110-190752-....zip
+sf-save-health 0.8.5 solo: StarfieldLogs-20261110-190752-....zip
   before: before-Save2_143C1F9EM<name>_000030_20261110235820_3_0_4.sfs  level 3, Jemison - The Lodge, playtime 0 days 0 hours 30 minutes, saved 2026-11-10 23:58 UTC
   after:  after-Save3_143C1F9EM<name>_000038_20261111000630_8_0_4.sfs  level 8, Frontier, playtime 0 days 0 hours 38 minutes, saved 2026-11-11 00:06 UTC
   <player>; checked against C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data
@@ -230,10 +230,12 @@ For Q2 and Q3 the tool reads every version of each quest (the original and every
 
 | Code | Meaning |
 |---|---|
-| 0 | Healthy: no findings. Also `--help`, `-h`, `help` and `--version`, which only print text. |
+| 0 | No findings: the verdict says `Healthy`, or that not everything was checked (below). Also `--help`, `-h`, `help` and `--version`, which only print text. |
 | 1 | Only warnings or notes. |
 | 2 | At least one problem. |
-| 3 | Couldn't check: a usage error (an unknown command, an option the command doesn't know, an option given without its value or given twice, an extra word such as a second save or an unquoted path with a space; see Commands), a report that couldn't be written to the output (for example a full disk behind a redirect), a missing or unreadable file, a file that isn't a save, an unsupported save version, a `--log` file that can't be opened, a plugin that can't be read, or no Data folder found. The `error:` line names the file and the `fix:` line says what to do. |
+| 3 | Couldn't check: a usage error (an unknown command, an option the command doesn't know, an option given without its value or given twice, an extra word such as a second save or an unquoted path with a space; see Commands), a report that couldn't be written to the output (for example a full disk behind a redirect), a missing or unreadable file, a file that isn't a save, an unsupported save version, a `--log` file that can't be opened, a plugin that can't be read, a `solo` zip or temporary folder that can't be used, or no Data folder found. The `error:` line names the file and the `fix:` line says what to do. |
+
+**Not everything checked.** A rule sometimes has to leave something out: a plugin that S3 or the quest rules can't check (usually because a master it needs isn't installed), or a quest record that can't be decoded. The report has a `not checked` line for it, and the verdict says that not everything was checked and names the rule and the plugin. It never says `Healthy` then. The exit code doesn't change: it is 0 when nothing was found. A script that needs to know reads `notChecked` in the `--json` report, an empty list when everything was checked. `solo` has no `--json`, so read its `Verdict:` line, which says what couldn't be checked in the after save.
 
 If `solo` can't save its full report into the `--reports` folder, it prints an `error:` line but still exits 0, 1 or 2, because the check ran and the report was printed. The fix line asks you to check that the folder's drive has room and that you may write there, or to pass `--reports` with another folder.
 
@@ -256,7 +258,7 @@ Plugin names, form IDs, quest names and locations stay, because they are what a 
 
 ## Logging and troubleshooting
 
-- `--verbose` writes what the tool read and decided to the error stream (stderr): the save's size and header, the Data folder found, each rule's counts, each missing plugin and why a finding was made, and parser warnings.
+- `--verbose` writes what the tool read and decided to the error stream (stderr): the save's size and header, the Data folder found, each rule's counts, each missing plugin and why a finding was made, parser warnings, and a `plugin data:` line for a master whose kind was read from the Documents folder.
 - `--log <file>` writes the same lines, with times, to a file. The file is added to, not replaced, so one log can hold several runs. There is no log file unless you ask for one.
 - Errors name the file and say how to fix the problem, for example:
 
@@ -269,13 +271,13 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 
 ## JSON output
 
-`check --json` writes one object with `schema` (`savehealth-report/1`), `version`, `save` (file name, save version, player level, plugin count), `data` (the Data folder used), `documentsData` (the second plugin folder, or `null` when it wasn't used), `verdict`, `exitCode` and `rules`: one entry per rule with its `Findings` (rule, level, reliability, title, meaning, evidence and count) and `Summary` lines, and `pluginWarnings` (what the plugin reader warned about, such as a missing master; an empty list when there is nothing). Warnings about missing or damaged string files only leave out display names, so they are in the log, not in the report. A new field may be added without a new schema; a field that is renamed or removed raises it.
+`check --json` writes one object with `schema` (`savehealth-report/1`), `version`, `save` (file name, save version, player level, plugin count), `data` (the Data folder used), `documentsData` (the second plugin folder, or `null` when it wasn't used), `verdict`, `exitCode`, `notChecked` (what a rule had to leave out, each with `rule`, `what` and `why`; an empty list when everything was checked) and `rules`: one entry per rule with its `Findings` (rule, level, reliability, title, meaning, evidence and count) and `Summary` lines, and `pluginWarnings` (what the plugin reader warned about, such as a missing master; an empty list when there is nothing). Warnings about missing or damaged string files only leave out display names, so they are in the log, not in the report. A new field may be added without a new schema; a field that is renamed or removed raises it.
 
 ## Limits
 
 - Read-only: it opens saves for reading only and writes only the files you ask for (`--log`, and `solo`'s report in `--reports`), apart from temporary copies it deletes again ([PRIVACY.md](PRIVACY.md) lists them). It doesn't use the network.
 - It reads saves written by Starfield 1.16.244 (header version 27, save version 153). Other save versions are refused with exit code 3, because their layout may differ. A save from an older game version says to load it in the current game and save it again; a newer one says the game has probably been updated, so look for a newer release.
-- It checks against the plugins in the `--data` folder and, when that folder exists, in `Documents\My Games\Starfield\Data` (see Where saves and plugins are). Rule S3 checks forms only against the plugins in the `--data` folder. Under Mod Organizer 2, run it from MO2 (above).
+- It checks against the plugins in the `--data` folder and, when that folder exists, in `Documents\My Games\Starfield\Data` (see Where saves and plugins are). Rule S3 checks a plugin's forms in the `--data` copy, or in the Documents copy when only that folder has the plugin. Under Mod Organizer 2, run it from MO2 (above).
 - It doesn't check Papyrus script data yet, and it doesn't run the game's scripts: a quest the save calls "running" may still be starting.
 - It doesn't repair saves. To remove leftovers from a bloated save, see the advice in rule B1's finding, and always keep a backup of the save.
 
@@ -284,9 +286,11 @@ For a bug report, run the command again with `--log sf-save-health.log --redact`
 Small things that are known and left as they are for now:
 
 - `--log` may name a file you also gave as an input (for example the `--plugins` file), and it then adds log lines to that file. Give `--log` a file of its own.
-- Rule S3 (forms that no longer exist) and the form names it shows read only the `--data` folder, not the `Documents\My Games\Starfield\Data` folder, so a plugin that lives only there is counted as installed by S1, M1, M2 and the quest rules (Q1 to Q5) but its forms are not checked by S3. A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the Data copy by S3; if the two copies are different versions, keep only one of them. S3 looks in the Documents folder only to learn what kind (full, light or medium) a master is that the `--data` folder doesn't have.
-- When one of a plugin's masters is a light or medium plugin, or one the save doesn't list, and it is in neither the `--data` folder nor `Documents\My Games\Starfield\Data`, S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the text and JSON reports say `not checked` with the plugin and the master. `solo` writes that line only to the log, but its report ends with the plugin reader's warning that names the master.
-- When the `--data` copy of a plugin can't be read (damaged, or not a plugin) and a good copy is in the Documents folder, S3 says `not checked` with the plugin and the reason. The verdict can still say "Healthy", so read the `not checked` and `WARNING` lines. With no good copy there, the check stops with exit code 3 and names the plugin, unless one of the plugin's masters is missing too: then the check goes on and S3 says `not checked`. A copy that was cut off exactly between two records, or inside the 24 bytes that start a record, isn't noticed by S3, which then still calls the forms after the cut gone.
+- A plugin that is in both folders is read from the Documents copy by the quest rules (and their quest names) and from the `--data` copy by S3 (and its form names). If the two copies are different versions, keep only one of them.
+- When one of a plugin's masters is a light or medium plugin, or one the save doesn't list, and it is in neither the `--data` folder nor `Documents\My Games\Starfield\Data`, S3 can't tell which forms are the plugin's own. If it doesn't find some of that plugin's forms, it doesn't call them gone: the report says `not checked` with the plugin and the master (`solo` too), and the verdict says that not everything was checked.
+- When the `--data` copy of a plugin can't be read (damaged, or not a plugin) and a good copy is in the Documents folder, S3 says `not checked` with the plugin and the reason. With no good copy there, or when the only copy of a plugin is damaged, the check stops with exit code 3 and names the plugin. One exception: if the `--data` copy can't be read and one of the plugin's masters is missing too, the check goes on and S3 says `not checked`. A copy that was cut off exactly between two records, or inside the 24 bytes that start a record, isn't noticed by S3, which then still calls the forms after the cut gone.
+- S3 numbers a plugin's forms by the kind (full, light or medium) its masters have now. If a master changed kind since the save was made and a plugin that needs it wasn't rebuilt for that, S3 can call good forms gone, or miss a gone one. Update or reinstall the plugin that needs that master, then check again.
+- The `WARNING reading plugins` lines stop at 50 for each of the two folders. The `not checked` lines and `notChecked` don't stop there.
 - `--redact` hides your Windows user name as a whole word anywhere in the output, so a plugin name that holds the same word (a user named `sam` and a plugin `Sam-Armor.esm`) loses that word too. It errs on the side of hiding.
 - `--redact` can miss a name. Read the output before you share it. These are the known cases:
   - Only the whole character name is hidden. One word of a longer name stays readable: for `Mara Kestrel`, a folder `Kestrel saves` or a file `Mara.sfs` shows the word.

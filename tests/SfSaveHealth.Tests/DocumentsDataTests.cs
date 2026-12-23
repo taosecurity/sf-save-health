@@ -9,8 +9,8 @@ using Xunit;
 
 namespace SfSaveHealth.Tests;
 
-/// <summary>0.8.0: S1, M1, M2, Q1 and the report also look in the Documents Data folder (where Steam installs Creations
-/// bought in the game) after the game's Data folder. Made-up folders, plugins and saves only.</summary>
+/// <summary>0.8.0: S1, M1, M2, Q1 and the report also look in the Documents Data folder after the game's Data folder
+/// (the game loads plugins from both). Made-up folders, plugins and saves only.</summary>
 public class DocumentsDataTests : IDisposable
 {
     public DocumentsDataTests() => Redact.Reset();

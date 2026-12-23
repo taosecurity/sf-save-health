@@ -16,8 +16,8 @@ sf-save-health runs on your own computer. It collects no data and sends nothing 
   the quests' names. The automatic search looks at the `STARFIELD_DATA` environment variable, Steam's
   `libraryfolders.vdf` and the Game Pass folders, only to find a folder that holds `Starfield.esm`;
 - the second plugin folder, `Documents\My Games\Starfield\Data` of your Windows user, when it exists: which plugins are
-  installed there, the plugins themselves for the quest checks, and, for rule S3, the header of a master that the Data
-  folder doesn't have;
+  installed there, the plugins themselves for the quest checks and, for rule S3, the plugins that only this folder has
+  and the header of a master that the Data folder doesn't have;
 - with `--plugins`, the load order file you give (the game's own `%LOCALAPPDATA%\Starfield\Plugins.txt` or a Vortex
   export of it);
 - for `solo`, the saves you give with `--before` and `--after`, or the saves inside the sf-log-collector zip you give.

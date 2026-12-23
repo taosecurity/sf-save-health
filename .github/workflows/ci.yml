@@ -54,7 +54,7 @@ jobs:
           run() { dotnet publish/sf-save-health.dll "$@"; }
           expect() { want=$1; shift; set +e; run "$@" > out.txt 2>&1; got=$?; set -e
                      cat out.txt; echo "exit $got (expected $want)"; [ "$got" -eq "$want" ]; }
-          # Exit codes: 0 healthy, 1 warnings or notes only, 2 problems, 3 couldn't check.
+          # Exit codes: 0 nothing found, 1 warnings or notes only, 2 problems, 3 couldn't check.
           expect 3                                   # no command: usage, exit 3
           grep -q "^usage: sf-save-health " out.txt
           expect 0 --help

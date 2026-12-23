@@ -17,9 +17,9 @@ public sealed class SaveContext
     public required SaveGame Save { get; init; }
     public required SaveBody Body { get; init; }
     public required GameData Game { get; init; }
-    /// <summary>The second plugin folder, <c>Documents\My Games\Starfield\Data</c>, where Steam installs Creations
-    /// bought in the game; null when it doesn't exist (or is the --data folder itself). The game loads plugins from
-    /// both, so S1, M1, M2, Q1 and solo's plugin lines count a plugin in either as installed.</summary>
+    /// <summary>The second plugin folder, <c>Documents\My Games\Starfield\Data</c>; null when it doesn't exist
+    /// (or is the --data folder itself). The game loads plugins from both, so S1, M1, M2, Q1 and solo's plugin lines
+    /// count a plugin in either as installed, and S3 checks one that only this folder has.</summary>
     public GameData? Documents { get; init; }
 
     /// <summary>Whether the game's Data folder or the Documents Data folder holds this plugin.</summary>
