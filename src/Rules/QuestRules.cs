@@ -77,13 +77,13 @@ public static class QuestRules
 
         // The plugin versions: open the installed plugins in the save's order (each plugin's masters come first).
         // BuildKit searches its extra folders before the Data folder, so a plugin in both is read from the Documents
-        // copy (as sf-mod-check orders them) by Q2 to Q5 and the quest names, while S3 reads the Data copy (README,
+        // copy (as sf-mod-check orders them) by Q2 to Q4 and the quest names, while S3 reads the Data copy (README,
         // Known limits).
         using var kit = new Kit(game.DataDir, ctx.Documents is { } docs ? [docs.DataDir] : null);
         var installed = g.Plugins.Where(p => ctx.HasPlugin(p.Name)).ToList();
-        // Nothing here means that a plugin or one of its masters isn't installed, and these plugins are.
+        // Nothing here means that a plugin or one of its masters isn't installed, and these plugins are. Q5 needs only the save.
         var skipped = installed.Where(p => Redact.Stderr(() => OpenPlugin(kit.TryOpen, p.Name)) is null)
-            .Select(p => new Skipped("Q2 to Q5", p.Name, "a needed master isn't installed")).ToList();
+            .Select(p => new Skipped("Q2 to Q4", p.Name, "a needed master isn't installed")).ToList();
         foreach (var s in skipped) Log.Write($"quests: {s.What} not opened: {s.Why}");
         if (failed > 0) skipped.Add(new Skipped("Q1 to Q5", $"{failed} quest record(s)", "could not be decoded; details in the log"));
         Log.Write($"quests: Mutagen load order {string.Join(", ", kit.LoadOrder.Select(m => m.ModKey.FileName.String))}");

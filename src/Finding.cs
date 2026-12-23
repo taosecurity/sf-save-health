@@ -22,5 +22,5 @@ public sealed record RuleResult(string Rule, string Name, List<Finding> Findings
     public List<Skipped> NotChecked { get; init; } = [];
 }
 
-/// <summary>Something that couldn't be checked: by which rule or rules ("S3", "Q2 to Q5"), what (a plugin), and why.</summary>
+/// <summary>Something that couldn't be checked: by which rule or rules ("S3", "Q2 to Q4"), what (a plugin), and why.</summary>
 public sealed record Skipped(string Rule, string What, string Why);

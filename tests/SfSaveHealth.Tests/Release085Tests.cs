@@ -35,8 +35,9 @@ public class Release085Tests : IDisposable
     /// <summary>A made-up save file with these plugins after Starfield.esm (01, 02, ...) and a running quest of each of these
     /// form IDs. <paramref name="damaged"/>: the last quest's record can't be decoded. <paramref name="light"/> and
     /// <paramref name="medium"/>: the save's light and medium plugins. <paramref name="refersTo"/>: the form that the
-    /// quests' records refer to, instead of each to its own quest.</summary>
-    string Save(string file, string[] plugins, uint[] quests, bool damaged = false, string[]? light = null, string[]? medium = null, uint? refersTo = null)
+    /// quests' records refer to, instead of each to its own quest. <paramref name="flags"/>: each quest's flags (1 running,
+    /// 0x80 starting or stopping).</summary>
+    string Save(string file, string[] plugins, uint[] quests, bool damaged = false, string[]? light = null, string[]? medium = null, uint? refersTo = null, byte flags = 1)
     {
         var save = new FakeSave
         {
@@ -45,7 +46,7 @@ public class Release085Tests : IDisposable
         };
         for (uint i = 1; i <= quests.Length; i++)
         {
-            byte[] state = damaged && i == quests.Length ? [.. Enumerable.Repeat((byte)0xFF, 9)] : [1, 0, 0, 0];
+            byte[] state = damaged && i == quests.Length ? [.. Enumerable.Repeat((byte)0xFF, 9)] : [flags, 0, 0, 0];
             save.Records.Add(new Writer().U8(0x02 | 0x08 | 0x20).Ref(0, i).U32(0x2).Vsval(1).Vsval((uint)state.Length).Ref(0, refersTo is null ? i : (uint)quests.Length + 1).Bytes(state).ToArray());
         }
         return temp.File(file, Release083Tests.SaveFile(save));
@@ -88,18 +89,29 @@ public class Release085Tests : IDisposable
         NoMaster("MadeUpPatch.esm");
         var report = Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800]));
 
-        Same("No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q5 couldn't fully check MadeUpPatch.esm.",
-            0, [$"S3 | MadeUpPatch.esm | {NoKind}", $"Q2 to Q5 | MadeUpPatch.esm | {NoPlugin}"], report);
+        Same("No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q4 couldn't fully check MadeUpPatch.esm.",
+            0, [$"S3 | MadeUpPatch.esm | {NoKind}", $"Q2 to Q4 | MadeUpPatch.esm | {NoPlugin}"], report);
         Assert.Contains($"    not checked: MadeUpPatch.esm, 1 form(s) not found ({NoKind})", report.Text);
-        Assert.Contains($"    not checked by Q2 to Q5: MadeUpPatch.esm ({NoPlugin})", report.Text);
+        Assert.Contains($"    not checked by Q2 to Q4: MadeUpPatch.esm ({NoPlugin})", report.Text);
     }
 
     [Fact]
     public void A_plugin_that_only_the_quest_rules_left_out_is_named_too()
     {
         NoMaster("MadeUpPatch.esm");
-        Same("No problems were found, but not everything was checked. Q2 to Q5 couldn't fully check MadeUpPatch.esm.",
-            0, [$"Q2 to Q5 | MadeUpPatch.esm | {NoPlugin}"], Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x800])));
+        Same("No problems were found, but not everything was checked. Q2 to Q4 couldn't fully check MadeUpPatch.esm.",
+            0, [$"Q2 to Q4 | MadeUpPatch.esm | {NoPlugin}"], Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x800])));
+    }
+
+    [Fact]
+    public void Q5_checks_the_quests_of_a_plugin_that_cannot_be_opened_and_is_not_named_as_left_out()
+    {
+        // Q5 needs only the save, so a master that isn't installed leaves out Q2 to Q4.
+        NoMaster("MadeUpPatch.esm");
+        var report = Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800], refersTo: 0x800, flags: 0x81));
+
+        Assert.Contains(report.Text, l => l.StartsWith("  NOTE    1 quest(s) were starting or stopping when the game saved"));
+        Assert.Equal(["Q2 to Q4"], NotChecked(report.Json).Select(l => l[..l.IndexOf(" | ")]).Where(r => r != "S3"));
     }
 
     [Fact]
@@ -130,8 +142,8 @@ public class Release085Tests : IDisposable
     {
         NoMaster("MadeUpPatch.esm");
         Release084Tests.Plugin(data, "MadeUpOther.esm");
-        string[] left = [$"S3 | MadeUpPatch.esm | {NoKind}", $"Q2 to Q5 | MadeUpPatch.esm | {NoPlugin}"];
-        const string Rest = " Not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q5 couldn't fully check MadeUpPatch.esm.";
+        string[] left = [$"S3 | MadeUpPatch.esm | {NoKind}", $"Q2 to Q4 | MadeUpPatch.esm | {NoPlugin}"];
+        const string Rest = " Not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q4 couldn't fully check MadeUpPatch.esm.";
 
         // MadeUpOther.esm has no form 900; MadeUpRemoved.esm isn't installed and left nothing behind.
         Same("1 problem(s), 0 warning(s), 0 note(s)." + Rest, 2, left, Check(Save("x.sfs", ["MadeUpPatch.esm", "MadeUpOther.esm"], [0x01000800, 0x02000900])));
@@ -146,10 +158,10 @@ public class Release085Tests : IDisposable
         string save = Save("x.sfs", four, []);
 
         var report = Check(save, limit: 2);
-        Same("No problems were found, but not everything was checked. Q2 to Q5 couldn't fully check MadeUpA.esm, MadeUpB.esm, MadeUpC.esm and 1 more.",
-            0, [.. four.Select(p => $"Q2 to Q5 | {p} | {NoPlugin}")], report);
-        Assert.Contains($"    not checked by Q2 to Q5: MadeUpA.esm, MadeUpB.esm and 2 more ({NoPlugin})", report.Text);
-        Assert.Contains($"    not checked by Q2 to Q5: 4 more ({NoPlugin})", Check(save, limit: 0).Text);
+        Same("No problems were found, but not everything was checked. Q2 to Q4 couldn't fully check MadeUpA.esm, MadeUpB.esm, MadeUpC.esm and 1 more.",
+            0, [.. four.Select(p => $"Q2 to Q4 | {p} | {NoPlugin}")], report);
+        Assert.Contains($"    not checked by Q2 to Q4: MadeUpA.esm, MadeUpB.esm and 2 more ({NoPlugin})", report.Text);
+        Assert.Contains($"    not checked by Q2 to Q4: 4 more ({NoPlugin})", Check(save, limit: 0).Text);
     }
 
     [Fact]
@@ -158,7 +170,7 @@ public class Release085Tests : IDisposable
         NoMaster("MadeUpPatch.esm");
         Release084Tests.Plugin(data, "MadeUpOther.esm");
         string[] plugins = ["MadeUpPatch.esm", "MadeUpOther.esm"];
-        const string Left = "S3 couldn't fully check MadeUpPatch.esm. Q2 to Q5 couldn't fully check MadeUpPatch.esm.";
+        const string Left = "S3 couldn't fully check MadeUpPatch.esm. Q2 to Q4 couldn't fully check MadeUpPatch.esm.";
         string before = Save("a.sfs", plugins, [0x01000800]);
         void Is(int code, string verdict, string after)
         {
@@ -169,7 +181,7 @@ public class Release085Tests : IDisposable
                 string[] lines = text.Split(Environment.NewLine);
                 Assert.Contains("Verdict: " + verdict, lines);
                 Assert.Contains($"  not checked by S3: MadeUpPatch.esm ({NoKind})", lines);
-                Assert.Contains($"  not checked by Q2 to Q5: MadeUpPatch.esm ({NoPlugin})", lines);
+                Assert.Contains($"  not checked by Q2 to Q4: MadeUpPatch.esm ({NoPlugin})", lines);
             }
         }
 
@@ -186,8 +198,8 @@ public class Release085Tests : IDisposable
         Redact.Enable();
 
         var report = Check(save);
-        Assert.Contains("No problems were found, but not everything was checked. S3 couldn't fully check <player> Armor.esm. Q2 to Q5 couldn't fully check <player> Armor.esm.", report.Text);
-        Assert.Equal(["S3 | <player> Armor.esm", "Q2 to Q5 | <player> Armor.esm"], NotChecked(report.Json).Select(l => l[..l.LastIndexOf(" | ")]));
+        Assert.Contains("No problems were found, but not everything was checked. S3 couldn't fully check <player> Armor.esm. Q2 to Q4 couldn't fully check <player> Armor.esm.", report.Text);
+        Assert.Equal(["S3 | <player> Armor.esm", "Q2 to Q4 | <player> Armor.esm"], NotChecked(report.Json).Select(l => l[..l.LastIndexOf(" | ")]));
         string solo = Redact.Apply(Solo.RunPair(save, after, data, "en", 10, docs).FullText);
         Assert.Contains("not checked by S3: <player> Armor.esm", solo);
         foreach (string text in new[] { string.Join("\n", report.Text), report.Json.GetRawText(), solo }) Assert.DoesNotContain("Kestrel", text);
@@ -259,8 +271,8 @@ public class Release085Tests : IDisposable
 
         var report = Check(Save("x.sfs", ["MadeUpPatch.esm"], [0x01000800, 0x01000900]));
 
-        Same("No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q5 couldn't fully check MadeUpPatch.esm.",
-            0, [$"S3 | MadeUpPatch.esm | {why}", $"Q2 to Q5 | MadeUpPatch.esm | {NoPlugin}"], report);
+        Same("No problems were found, but not everything was checked. S3 couldn't fully check MadeUpPatch.esm. Q2 to Q4 couldn't fully check MadeUpPatch.esm.",
+            0, [$"S3 | MadeUpPatch.esm | {why}", $"Q2 to Q4 | MadeUpPatch.esm | {NoPlugin}"], report);
         Assert.Contains($"    not checked: MadeUpPatch.esm, 2 form(s) not found ({why})", report.Text);
         string warning = $"MadeUpPatch.esm: {why}; counted as a full plugin";
         Assert.Contains($"WARNING reading plugins: {warning}", report.Text);
