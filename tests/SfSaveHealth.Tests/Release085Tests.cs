@@ -1,4 +1,6 @@
 using System.Text.Json;
+using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Starfield;
 using SaveHealth;
 using SaveHealth.Rules;
 using SfsReader.Tests;
@@ -7,7 +9,8 @@ using Xunit;
 namespace SfSaveHealth.Tests;
 
 /// <summary>0.8.5: a report never says "Healthy" when a rule left something out, and says what was left out. S3 checks a
-/// plugin that only the Documents Data folder holds. Made-up plugins and saves only.</summary>
+/// plugin that only the Documents Data folder holds, and still knows why it can't check a plugin when the plugin reader's
+/// list of 50 warnings is full. Made-up plugins and saves only.</summary>
 public class Release085Tests : IDisposable
 {
     public Release085Tests()
@@ -294,5 +297,49 @@ public class Release085Tests : IDisposable
 
         Assert.Equal((2, "1 new problem(s): read them before playing on."), (o.ExitCode, o.Verdict));
         Assert.Equal(0, Solo.RunPair(after, Save("ccc.sfs", ["MadeUpPatch.esm"], [0x01000800, 0x01000900]), data, "en", 10, docs).ExitCode);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void S3_checks_none_of_51_plugins_whose_master_is_in_neither_folder(bool inDocuments)
+    {
+        string[] names = [.. Enumerable.Range(1, 51).Select(i => $"MadeUpPatch{i:00}.esm")];
+        foreach (string n in names) Release084Tests.Plugin(inDocuments ? docs : data, n, master: "MadeUpGone.esm");
+
+        var report = Check(Save("x.sfs", names, [.. names.Select((_, i) => (uint)(i + 1) << 24 | 0x800)]));
+
+        Assert.Equal(0, report.Code);
+        Assert.DoesNotContain(report.Text, l => l.Contains("PROBLEM"));
+        string why = inDocuments ? $"master MadeUpGone.esm isn't in {docs} or {data}" : NoKind;
+        Assert.Equal(names.Select(n => $"    not checked: {n}, 1 form(s) not found ({why})"), report.Text.Where(l => l.StartsWith("    not checked: ")).Order());
+        Assert.Equal(names.Select(n => $"S3 | {n} | {why}"), NotChecked(report.Json).Where(l => l.StartsWith("S3")).Order());
+    }
+
+    [Fact]
+    public void S3_still_finds_out_why_and_what_is_gone_when_missing_string_files_filled_the_warnings()
+    {
+        // 50 plugins with a quest whose name is in a string file that isn't there: a warning for each.
+        string[] names = [.. Enumerable.Range(1, 50).Select(i => $"MadeUpNamed{i:00}.esm")];
+        foreach (string n in names)
+        {
+            var mod = new StarfieldMod(ModKey.FromFileName(n), StarfieldRelease.Starfield);
+            mod.Quests.Add(new Quest(new FormKey(mod.ModKey, 0x800), StarfieldRelease.Starfield) { EditorID = "MadeUpQuest", Name = "abc" });
+            string path = Path.Combine(data, n);
+            mod.WriteToBinary(path);
+            byte[] bytes = File.ReadAllBytes(path);
+            bytes[8] |= 0x80;   // localized: the name's four bytes are now a number in the string file
+            File.WriteAllBytes(path, bytes);
+        }
+        NoMaster("MadeUpPatch.esm");
+        Release084Tests.Plugin(data, "MadeUpOther.esm");
+        uint[] quests = [.. names.Select((_, i) => (uint)(i + 1) << 24 | 0x800), 51u << 24 | 0x800, 52u << 24 | 0x900];
+
+        var ctx = SaveContext.Open(Save("x.sfs", [.. names, "MadeUpPatch.esm", "MadeUpOther.esm"], quests), data, "en", docs);
+        var s3 = Structure.Run(ctx, 10).Single(r => r.Rule == "S3");
+
+        Assert.Equal(50, ctx.Game.Warnings.Count(w => w.EndsWith("; names are left out")));
+        Assert.Equal(["madeupother.esm"], s3.Findings.Select(f => f.Key));   // really gone
+        Assert.Equal([new Skipped("S3", "MadeUpPatch.esm", NoKind)], s3.NotChecked);
     }
 }

@@ -75,7 +75,15 @@ public static class Structure
         foreach (var grp in gone.GroupBy(u => u.Form.Plugin, StringComparer.OrdinalIgnoreCase).ToList())
         {
             const string Tail = "; counted as a full plugin";
-            var mine = ctx.Source(grp.Key)!.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase)).Select(w => w[(grp.Key.Length + 2)..]).ToList();
+            var from = ctx.Source(grp.Key)!;
+            // The reader keeps its first 50 warnings only. With that many, this plugin's may be missing, so a reader of its
+            // own reads the plugin again.
+            if (from.Warnings.Count >= 50)
+            {
+                from = new GameData(from.DataDir, from.Language, from.MastersDir);
+                from.Load(grp.Key, grp.Select(u => u.Form.LocalId).Distinct(), warnMissing: false);
+            }
+            var mine = from.Warnings.Where(w => w.StartsWith($"{grp.Key}: ", StringComparison.OrdinalIgnoreCase)).Select(w => w[(grp.Key.Length + 2)..]).ToList();
             var why = mine.Where(w => w.EndsWith(Tail)).Select(w => w[..^Tail.Length])
                 .Where(w => !ctx.Save.Plugins.Any(p => p.Kind == "full" && w.Contains($"master {p.Name} ", StringComparison.OrdinalIgnoreCase)))
                 .Concat(mine.Where(w => w.StartsWith("can't read its header (") || w.StartsWith("can't read its records ("))).ToList();
